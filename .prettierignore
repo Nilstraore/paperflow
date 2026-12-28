@@ -1,0 +1,6 @@
+# Documents de l'auteur : jamais reformatés automatiquement.
+SPEC.md
+CLAUDE.md
+package-lock.json
+dist/
+coverage/
