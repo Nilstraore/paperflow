@@ -13,10 +13,14 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "setup": "npm run build -w @paperflow/shared && npm run generate -w @paperflow/api",
+    "build": "npm run setup && npm run build -w @paperflow/api",
     "format": "prettier --write .",
+    "prelint": "npm run setup",
     "lint": "eslint . && prettier --check .",
+    "pretypecheck": "npm run setup",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "pretest": "npm run setup",
     "test": "vitest run"
   },
   "devDependencies": {
@@ -29,5 +33,9 @@
     "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "mysql2": "^3.27.0",
+    "effect": "^3.22.6"
   }
 }
