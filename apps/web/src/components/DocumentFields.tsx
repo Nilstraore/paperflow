@@ -1,12 +1,19 @@
 import type { DocumentData, Extraction, Reason } from '@paperflow/shared';
-import { describeReason, fieldLabel, TYPE_LABELS } from '../labels.js';
+import {
+  describeReason,
+  fieldLabel,
+  formatAmount,
+  formatReadDate,
+  TYPE_LABELS,
+} from '../labels.js';
+import { InfoPanels } from './InfoPanels.js';
 
 interface DocumentFieldsProps {
   readonly data: DocumentData | Extraction;
   readonly reasons?: readonly Reason[];
 }
 
-/** Champs d'un document, en lecture seule. */
+/** Champs et informations d'un document, en lecture seule. */
 export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
   const { devise } = data.champs;
   const confidence: Record<string, string> = 'confiance' in data ? data.confiance : {};
@@ -17,7 +24,7 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
 
   return (
     <>
-      <dl>
+      <dl className="sheet">
         <div>
           <dt>Type</dt>
           <dd>{TYPE_LABELS[data.type]}</dd>
@@ -34,6 +41,8 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
                 </span>
               ) : amounts.has(champ) ? (
                 formatAmount(Number(value), devise)
+              ) : champ === 'date' ? (
+                formatReadDate(String(value))
               ) : (
                 value
               )}
@@ -52,7 +61,7 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
         ))}
       </dl>
       {data.type === 'facture' && data.champs.lignes && (
-        <div className="scroll">
+        <div className="scroll sheet">
           <table>
             <caption>Lignes</caption>
             <thead>
@@ -78,12 +87,7 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
           </table>
         </div>
       )}
+      <InfoPanels infos={data.infos} />
     </>
   );
-}
-
-/** Le code de la devise suit le montant : « $ » serait ambigu entre plusieurs pays. */
-function formatAmount(value: number, currency: string | null): string {
-  const amount = value.toLocaleString('fr-CA', { minimumFractionDigits: 2 });
-  return currency ? `${amount} ${currency}` : amount;
 }

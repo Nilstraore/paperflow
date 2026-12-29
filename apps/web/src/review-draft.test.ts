@@ -90,6 +90,17 @@ describe('Formulaire de revue', () => {
         total: 100,
         moyenPaiement: null,
       },
+      infos: {},
+    });
+  });
+
+  it('garde les informations remplies et oublie les autres', () => {
+    const infos = { clientNom: ' Client Fictif ', echeance: '' };
+    const initial = toDraft({ ...EXTRACTION, infos });
+
+    expect(initial.infos).toMatchObject({ ...infos, commande: '' });
+    expect(fromDraft({ ...draft(), infos: initial.infos }).data?.infos).toEqual({
+      clientNom: 'Client Fictif',
     });
   });
 });

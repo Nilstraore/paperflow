@@ -24,11 +24,12 @@ La première construction télécharge les images et les dépendances, elle est 
 ## Comment vérifier que ça marche
 
 1. <http://localhost:5173> affiche six documents fictifs et le bandeau « Mode démo : données simulées ».
-2. Dépose un PDF : il passe de « En attente » à « Validé » en quelques secondes.
+2. Dépose un PDF : il passe de « En attente » à « Validé » en quelques secondes. Ouvre-le : ses coordonnées, son échéance et son client sont affichés.
 3. L'onglet « À vérifier » liste les documents douteux. Ouvre-en un, corrige le champ annoté en rouge, puis valide.
-4. « Tableau de bord » affiche la dépense simulée, le plafond et les documents par état.
-5. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
-6. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
+4. « Fournisseurs » regroupe les documents validés, avec un total par devise.
+5. « Tableau de bord » affiche la dépense simulée, le plafond et les documents par état.
+6. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
+7. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
 
 <details>
 <summary>Voir les autres écrans</summary>
@@ -36,6 +37,12 @@ La première construction télécharge les images et les dépendances, elle est 
 ![Liste des documents](docs/images/documents.png)
 
 ![Tableau de bord](docs/images/tableau-de-bord.png)
+
+![Fournisseurs](docs/images/fournisseurs.png)
+
+Sur un téléphone, la navigation passe en bas et les tableaux deviennent des cartes.
+
+<img src="docs/images/telephone.png" alt="Détail d'une facture sur un téléphone" width="300">
 
 </details>
 
@@ -85,6 +92,8 @@ Pour essayer sans interface :
 curl -F file=@facture.pdf http://localhost:3000/documents
 curl http://localhost:3000/documents
 curl http://localhost:3000/reviews/queue
+curl 'http://localhost:3000/documents?q=papeterie'
+curl http://localhost:3000/suppliers
 ```
 
 ## Sécurité et coûts
@@ -109,6 +118,8 @@ openssl rand -hex 32
 Le fournisseur, la date, la devise et le total sont obligatoires. Le numéro, les lignes, le sous-total et les taxes peuvent manquer si le document ne les imprime pas. S'ils sont imprimés mais illisibles, une personne vérifie.
 
 Les montants présents doivent toujours s'additionner. Si le document n'imprime que le total, il n'y a rien à recouper : seule la confiance du modèle compte.
+
+Les coordonnées, l'échéance, la période et les modalités sont affichées et corrigeables, mais elles n'envoient jamais un document en vérification. **Leur exactitude n'est pas mesurée** : relis-les avant de t'en servir.
 
 En mode réel, dépose `eval/exemples/contrat-abonnement.pdf` pour essayer un contrat fictif.
 
@@ -141,7 +152,8 @@ En mode réel, dépose `eval/exemples/contrat-abonnement.pdf` pour essayer un co
 - Le mode démo montre le parcours, pas la précision du modèle. Celle-ci se mesure avec `npm run eval` et une clé API.
 - Un seul jeton pour tout le monde, sans comptes. Le nom du réviseur est déclaré, pas vérifié.
 - Les fichiers sont sur le disque local, sans chiffrement.
-- Deux familles de documents : les factures (contrats, relevés et devis compris) et les reçus. Les dates de fin et les versements d'un contrat ne sont pas extraits.
+- Deux familles de documents : les factures (contrats, relevés et devis compris) et les reçus.
+- La recherche ignore les majuscules, mais pas les accents. Deux orthographes d'un même fournisseur donnent deux fournisseurs.
 - La montée en charge n'a pas été testée.
 
 ## Licence

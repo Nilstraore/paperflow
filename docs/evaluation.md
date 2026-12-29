@@ -60,13 +60,20 @@ Un essai réel sur un contrat d'abonnement a montré que v1 et v2 envoyaient en 
 - il sépare une information **absente** du document d'une information **illisible** ;
 - il dit quel numéro et quelle date choisir quand il y en a plusieurs.
 
-**v3 est la version par défaut, mais elle n'est pas encore mesurée.** Compare-la à v1 sur le jeu de référence, avant de lui faire confiance :
+## Pourquoi un prompt v4
+
+v4 reprend v3 mot pour mot et ajoute un bloc : coordonnées du fournisseur et du client, échéance, période, modalités, bon de commande. L'outil envoyé au modèle change aussi, seulement pour v4.
+
+Le rapport compare toujours les mêmes champs. Il dit donc si le bloc ajouté dégrade la lecture des montants, mais **il ne mesure pas les informations ajoutées** : le jeu de référence n'en contient pas.
+
+**v4 est la version par défaut, mais ni v3 ni v4 n'est mesurée.** Compare-les à v1 sur le jeu de référence, avant de leur faire confiance :
 
 ```bash
 docker compose run --rm api npm run eval -- --prompt v3
+docker compose run --rm api npm run eval -- --prompt v4
 ```
 
-Le risque à surveiller : une information coupée que le modèle déclarerait absente. Le document serait alors validé avec un champ vide. Le jeu ne contient pas de contrat, pour garder la même empreinte. Un contrat fictif est dans `eval/exemples`.
+Le risque à surveiller depuis v3 : une information coupée que le modèle déclarerait absente. Le document serait alors validé avec un champ vide. Le jeu ne contient pas de contrat, pour garder la même empreinte. Un contrat fictif est dans `eval/exemples`.
 
 ## Résultats
 

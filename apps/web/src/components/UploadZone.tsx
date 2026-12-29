@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type DragEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { RequestError, uploadDocument } from '../api.js';
+import { Icon } from './Icon.js';
 
 interface UploadOutcome {
   readonly name: string;
@@ -40,7 +41,9 @@ export function UploadZone() {
   return (
     <section aria-label="Ajouter des documents">
       <div
-        className={isOver ? 'dropzone dropzone-over' : 'dropzone'}
+        className={['dropzone', isOver && 'dropzone-over', upload.isPending && 'dropzone-busy']
+          .filter(Boolean)
+          .join(' ')}
         onDragOver={(event) => {
           event.preventDefault();
           setIsOver(true);
@@ -48,7 +51,13 @@ export function UploadZone() {
         onDragLeave={() => setIsOver(false)}
         onDrop={onDrop}
       >
-        <p>Dépose ici des factures ou des reçus, en PDF, PNG ou JPEG.</p>
+        <Icon name="upload" />
+        <p>
+          <strong>
+            {isOver ? 'Lâche pour envoyer' : 'Dépose tes factures, contrats ou reçus'}
+          </strong>
+          <span className="muted">PDF, PNG ou JPEG</span>
+        </p>
         <button
           type="button"
           className="primary"
