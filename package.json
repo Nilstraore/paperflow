@@ -19,12 +19,13 @@
     "prelint": "npm run setup",
     "lint": "eslint . && prettier --check .",
     "pretypecheck": "npm run setup",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "pretest": "npm run setup",
     "test": "vitest run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

@@ -136,6 +136,20 @@ services:
       retries: 5
       start_period: 30s
 
+  # Parcours dans un vrai navigateur : docker compose run --rm --build e2e
+  e2e:
+    profiles: [e2e]
+    build:
+      context: .
+      dockerfile: e2e/Dockerfile
+    # Partage le réseau de `web` : le navigateur ouvre http://localhost:5173, comme une personne.
+    network_mode: service:web
+    depends_on:
+      web:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+
   # --- Production ---
   api-prod:
     <<: *api
