@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "setup": "npm run build -w @paperflow/shared && npm run generate -w @paperflow/api",
-    "build": "npm run setup && npm run build -w @paperflow/api",
+    "build": "npm run setup && npm run build -w @paperflow/api -w @paperflow/web",
     "format": "prettier --write .",
     "prelint": "npm run setup",
     "lint": "eslint . && prettier --check .",
