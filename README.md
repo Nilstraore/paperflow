@@ -2,11 +2,22 @@
 
 Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
 
-> **État : version 1, sans mesure de qualité.** Tout le parcours fonctionne en mode démo. La précision du modèle n'est pas encore connue : aucune évaluation avec la vraie API n'a été publiée.
+> **État : version 1, avec une première mesure de qualité.** Sur 40 documents fictifs lus par la vraie API Claude, 33 ont été lus sans aucune faute et aucune erreur n'a été validée automatiquement. Cette mesure porte sur le prompt v1. Le prompt actuel, v4, n'est pas encore mesuré.
 
 ![Vérification d'une facture dont le total est faux : le document à gauche, les champs lus à droite](docs/images/verification.png)
 
 _Tous les documents montrés sont inventés._
+
+## Qualité mesurée
+
+| Mesure, sur 40 documents fictifs        | Résultat    |
+| --------------------------------------- | ----------- |
+| Validés automatiquement avec une erreur | 0           |
+| Lus sans aucune faute                   | 33 (82,5 %) |
+| Envoyés à une personne                  | 9 (22,5 %)  |
+| Coût moyen par document                 | 0,0191 $ US |
+
+Les 7 documents mal lus ont tous été envoyés à une personne, et 6 d'entre eux sont des images très dégradées. Mesure du 28 décembre 2026 avec `claude-opus-5-6` et le prompt v1 : [analyse et limites](docs/evaluation.md), [rapport complet](eval/reports/2026-12-28-v1-claude-opus-5-6-medium.md).
 
 ## Démarrer
 
@@ -148,7 +159,7 @@ En mode réel, dépose `eval/exemples/contrat-abonnement.pdf` pour essayer un co
 
 ## Limites connues
 
-- Données synthétiques seulement : la précision sur de vrais documents n'est pas démontrée.
+- La qualité est mesurée une seule fois, sur 40 documents fictifs et avec le prompt v1. La précision du prompt v4 et la précision sur de vrais documents ne sont pas connues.
 - Le mode démo montre le parcours, pas la précision du modèle. Celle-ci se mesure avec `npm run eval` et une clé API.
 - Un seul jeton pour tout le monde, sans comptes. Le nom du réviseur est déclaré, pas vérifié.
 - Les fichiers sont sur le disque local, sans chiffrement.
