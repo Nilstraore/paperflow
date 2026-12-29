@@ -95,8 +95,11 @@ model Job {
   document   Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
   /// PENDING, RUNNING, DONE ou FAILED
   state      String    @default("PENDING")
+  /// Nombre de prises en charge. Sert aussi de jeton : un worker dépassé ne peut plus conclure.
   attempts   Int       @default(0)
   lockedAt   DateTime?
+  /// Pas avant cette heure : c'est le délai croissant entre deux tentatives.
+  runAfter   DateTime  @default(now())
   createdAt  DateTime  @default(now())
 
   @@index([state])

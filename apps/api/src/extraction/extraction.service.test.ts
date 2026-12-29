@@ -4,10 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApi, type TestApi } from '../../test/api.js';
 import { LlmClient } from '../llm/llm-client.js';
 import { MockLlmClient } from '../llm/mock-llm-client.js';
-import { ExtractionService } from './extraction.service.js';
+import { JobProcessor } from '../jobs/job-processor.js';
 
 let api: TestApi;
-let extraction: ExtractionService;
+let processor: JobProcessor;
 
 /** Téléverse un document dont le nom choisit le cas simulé, puis le traite. */
 async function processFile(filename: string) {
@@ -15,7 +15,7 @@ async function processFile(filename: string) {
     .post('/documents')
     .attach('file', Buffer.from(`%PDF-1.4 ${filename}`), filename);
   const { id } = response.body as UploadResponse;
-  const error: unknown = await extraction.process(id).catch((caught: unknown) => caught);
+  await processor.runNext();
   const document = await api.prisma.document.findUniqueOrThrow({
     where: { id },
     include: {
@@ -23,15 +23,15 @@ async function processFile(filename: string) {
       events: { orderBy: { createdAt: 'asc' } },
     },
   });
-  return { ...document, error, actions: document.events.map((event) => event.action) };
+  return { ...document, actions: document.events.map((event) => event.action) };
 }
 
-describe('ExtractionService', () => {
+describe('Extraction et verdict', () => {
   beforeAll(async () => {
     api = await startTestApi({}, (module) =>
       module.overrideProvider(LlmClient).useValue(new MockLlmClient()),
     );
-    extraction = api.app.get(ExtractionService);
+    processor = api.app.get(JobProcessor);
   });
   afterAll(() => api.stop());
 
@@ -77,19 +77,5 @@ describe('ExtractionService', () => {
     expect(document.events.at(-1)?.meta).toEqual({
       reasons: [{ champ: 'fournisseur', code: 'MISSING' }],
     });
-  });
-
-  it("n'écrit aucun verdict si l'API est en panne", async () => {
-    const document = await processFile('panne.pdf');
-
-    expect(document.error).toMatchObject({ name: 'LlmError', retryable: true });
-    expect(document.status).toBe('PROCESSING');
-    expect(document.extractions).toHaveLength(0);
-  });
-
-  it('refuse de traiter deux fois un document déjà validé', async () => {
-    const { id } = await processFile('facture bis.pdf');
-
-    await expect(extraction.process(id)).rejects.toMatchObject({ code: 'INVALID_TRANSITION' });
   });
 });

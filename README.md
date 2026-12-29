@@ -2,7 +2,7 @@
 
 Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
 
-> **État : jalon J0.** Les fondations sont en place : API, worker, base de données et page d'état démarrent dans Docker. Le téléversement et l'extraction ne sont pas encore développés.
+> **État : en développement.** L'API reçoit les documents, le worker en extrait les champs. L'interface n'affiche encore que l'état du système.
 
 ## Démarrer
 
@@ -42,7 +42,25 @@ En démo, une modification dans `apps/api/src` ou `apps/web/src` est prise en co
 
 Par défaut (`LLM_MODE=mock`), l'application est en mode démo, gratuit et sans clé. Le mode réel se choisit dans `.env` avec `LLM_MODE=anthropic` et une clé dans `ANTHROPIC_API_KEY`. Si la clé est vide, l'application reste en mode démo et l'écrit dans les journaux.
 
-Au jalon J0, aucun appel à l'API Claude n'existe encore : le mode est seulement affiché. À partir du jalon J2, le mode réel consommera des crédits.
+**Le mode réel consomme des crédits à chaque document**, jusqu'à deux appels par document si le premier est refusé. Ton document est alors envoyé à l'API Claude.
+
+En mode démo, le contenu du fichier n'est pas lu : les données sont inventées. Un mot dans le nom du fichier choisit le cas à montrer.
+
+| Nom contenant | Résultat                                             |
+| ------------- | ---------------------------------------------------- |
+| `recu`        | Un reçu au lieu d'une facture                        |
+| `essai`       | Premier essai refusé, second accepté                 |
+| `flou`        | Deux essais refusés, envoi en revue                  |
+| `illisible`   | Un champ absent, envoi en revue                      |
+| `panne`       | API en panne : trois tentatives espacées, puis échec |
+| autre         | Facture validée                                      |
+
+Pour essayer sans interface :
+
+```bash
+curl -F file=@facture.pdf http://localhost:3000/documents
+curl http://localhost:3000/documents
+```
 
 ## Dépannage
 

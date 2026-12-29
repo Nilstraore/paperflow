@@ -21,6 +21,10 @@ export interface AppConfig {
   readonly promptVersion: PromptVersion;
   /** Nombre total d'essais, premier compris. */
   readonly maxExtractionAttempts: number;
+  /** Nombre de prises en charge avant d'abandonner un document (panne de l'API ou du worker). */
+  readonly maxJobAttempts: number;
+  /** Sans nouvelles pendant ce délai, un traitement est repris par un autre worker. */
+  readonly jobTimeoutSeconds: number;
 }
 
 const EnvSchema = z.object({
@@ -34,6 +38,8 @@ const EnvSchema = z.object({
   CLAUDE_EFFORT: z.enum(EFFORTS).default('medium'),
   PROMPT_VERSION: z.enum(PROMPT_VERSIONS).default('v1'),
   MAX_EXTRACTION_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
+  MAX_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
 });
 
 /**
@@ -71,5 +77,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     },
     promptVersion: values.PROMPT_VERSION,
     maxExtractionAttempts: values.MAX_EXTRACTION_ATTEMPTS,
+    maxJobAttempts: values.MAX_JOB_ATTEMPTS,
+    jobTimeoutSeconds: values.JOB_TIMEOUT_SECONDS,
   };
 }

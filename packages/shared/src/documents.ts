@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ExtractionSchema } from './extraction.js';
 
 /** États possibles d'un document (section 4.1 de SPEC.md). */
 export const DocumentStatusSchema = z.enum([
@@ -55,3 +56,26 @@ export const ApiErrorSchema = z.object({
   details: z.array(z.string()).optional(),
 });
 export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
+
+/** Un appel au modèle, tel que montré dans l'historique d'un document. */
+export const ExtractionAttemptSchema = z.object({
+  id: z.uuid(),
+  attempt: z.number().int(),
+  model: z.string(),
+  promptVersion: z.string(),
+  valid: z.boolean(),
+  parsed: ExtractionSchema.nullable(),
+  errors: z.array(z.string()),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  costUsd: z.number(),
+  latencyMs: z.number().int(),
+  createdAt: z.iso.datetime(),
+});
+export type ExtractionAttemptView = z.infer<typeof ExtractionAttemptSchema>;
+
+/** Détail d'un document. Les essais vont du plus récent au plus ancien. */
+export const DocumentDetailSchema = DocumentSummarySchema.extend({
+  attempts: z.array(ExtractionAttemptSchema),
+});
+export type DocumentDetail = z.infer<typeof DocumentDetailSchema>;
