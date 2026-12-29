@@ -8,6 +8,8 @@ export interface EvaluationConfig {
   readonly model: string;
   readonly effort: string;
   readonly promptVersion: string;
+  /** Vrai si les images ont été redressées et contrastées. */
+  readonly preprocessed: boolean;
   readonly maxAttempts: number;
   readonly threshold: ConfidenceThreshold;
   readonly amountTolerance: number;
@@ -48,8 +50,9 @@ export function buildReport(
 }
 
 /** @returns le nom du rapport, sans extension */
-export function reportName({ date, promptVersion, model, effort }: EvaluationConfig): string {
-  return [date, promptVersion, model, effort].join('-');
+export function reportName(config: EvaluationConfig): string {
+  const { date, promptVersion, model, effort, preprocessed } = config;
+  return [date, promptVersion, model, effort, ...(preprocessed ? ['pretraite'] : [])].join('-');
 }
 
 /**
@@ -84,6 +87,7 @@ export function renderReport({ config, summary, routing, results }: EvaluationRe
         ['Modèle', `\`${config.model}\``],
         ['Effort', config.effort],
         ['Prompt', config.promptVersion],
+        ['Images prétraitées', config.preprocessed ? 'oui' : 'non'],
         ['Essais au plus par document', String(config.maxAttempts)],
         ['Seuil de confiance', config.threshold],
         ['Tolérance sur les montants', decimal(config.amountTolerance, 2)],
@@ -179,12 +183,14 @@ function show(value: unknown): string {
   return `\`${JSON.stringify(value ?? null)}\``;
 }
 
-function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
+/** Tableau Markdown. */
+export function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
   const line = (cells: readonly string[]) =>
     `| ${cells.map((cell) => cell.replaceAll('|', '\\|')).join(' | ')} |`;
   return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
 }
 
-function decimal(value: number, digits: number): string {
+/** Nombre avec une virgule. */
+export function decimal(value: number, digits: number): string {
   return value.toFixed(digits).replace('.', ',');
 }

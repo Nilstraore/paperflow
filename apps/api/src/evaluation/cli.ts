@@ -10,6 +10,7 @@ import { MockLlmClient } from '../llm/mock-llm-client.js';
 import { PricingService } from '../pricing/pricing.service.js';
 import { DATASET_DIR, loadDataset, REPORTS_DIR } from './dataset.js';
 import { evaluate } from './evaluate.js';
+import { preprocess } from './preprocess.js';
 import { buildReport, type EvaluationConfig, renderReport, reportName } from './report.js';
 
 const HELP = `Évalue l'extraction sur le jeu de référence.
@@ -20,6 +21,7 @@ const HELP = `Évalue l'extraction sur le jeu de référence.
   --prompt <version>  version du prompt (sinon PROMPT_VERSION)
   --model <nom>       modèle Claude (sinon CLAUDE_MODEL)
   --effort <niveau>   low, medium ou high (sinon CLAUDE_EFFORT)
+  --preprocess        redresse et contraste les images avant de les envoyer
   --limit <n>         ne lit que les n premiers documents
   --max-cost <usd>    arrête de lire à ce coût (5 par défaut)
 `;
@@ -32,6 +34,7 @@ async function main(): Promise<void> {
       prompt: { type: 'string' },
       model: { type: 'string' },
       effort: { type: 'string' },
+      preprocess: { type: 'boolean', default: false },
       limit: { type: 'string' },
       'max-cost': { type: 'string', default: '5' },
       help: { type: 'boolean', default: false },
@@ -78,6 +81,7 @@ async function main(): Promise<void> {
       maxAttempts: config.maxExtractionAttempts,
       maxCostUsd,
       concurrency: CONCURRENCY,
+      ...(values.preprocess && { prepare: preprocess }),
       onProgress: ({ name, failure }) => console.log(`  ${name}${failure ? ` : ${failure}` : ''}`),
     });
 
@@ -86,6 +90,7 @@ async function main(): Promise<void> {
       model: client.model,
       effort: claude.effort,
       promptVersion: config.promptVersion,
+      preprocessed: values.preprocess,
       maxAttempts: config.maxExtractionAttempts,
       threshold: review.confidenceThreshold,
       amountTolerance: review.amountTolerance,

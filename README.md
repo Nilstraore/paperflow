@@ -90,6 +90,7 @@ curl http://localhost:3000/reviews/queue
 | `packages/shared` | Schémas zod et types partagés entre l'API et l'interface |
 
 - [SPEC.md](SPEC.md) : ce qui est construit, et pourquoi.
+- [docs/evaluation.md](docs/evaluation.md) : ce qui est mesuré, comment, et les résultats.
 - [CLAUDE.md](CLAUDE.md) : règles de travail de l'assistant de développement.
 
 ## Limites connues

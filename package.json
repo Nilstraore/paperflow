@@ -23,7 +23,8 @@
     "pretest": "npm run setup",
     "test": "vitest run",
     "generate-docs": "npm run setup && npm run generate-docs -w @paperflow/api",
-    "eval": "npm run eval -w @paperflow/api --"
+    "eval": "npm run eval -w @paperflow/api --",
+    "eval:compare": "npm run eval:compare -w @paperflow/api --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
