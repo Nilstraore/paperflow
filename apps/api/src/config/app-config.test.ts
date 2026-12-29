@@ -41,6 +41,9 @@ describe('loadConfig', () => {
     ['PORT', { DATABASE_URL, PORT: 'abc' }],
     ['PORT', { DATABASE_URL, PORT: '70000' }],
     ['BUSINESS_TIMEZONE', { DATABASE_URL, BUSINESS_TIMEZONE: 'Lune/Mer' }],
+    ['API_TOKEN', { DATABASE_URL, API_TOKEN: 'court' }],
+    ['DAILY_COST_LIMIT_USD', { DATABASE_URL, DAILY_COST_LIMIT_USD: '-1' }],
+    ['RETENTION_DAYS', { DATABASE_URL, RETENTION_DAYS: '0' }],
   ])('refuse de démarrer et nomme la variable %s invalide', (name, env) => {
     expect(() => loadConfig(env)).toThrow(name);
   });
