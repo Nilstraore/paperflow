@@ -38,6 +38,7 @@ export class MockLlmClient extends LlmClient {
 
     let output: unknown = has('recu') ? receiptFrom(digest) : invoiceFrom(digest);
     if (has('incoherent')) output = edit(output, { total: 1 });
+    if (has('futur')) output = edit(output, { date: '2099-01-01' });
     if (has('illisible')) output = edit(output, { fournisseur: null }, { fournisseur: 'faible' });
     if (has('incertain')) output = edit(output, {}, { total: 'faible' });
     if (has('flou') || (has('essai') && previousErrors.length === 0)) {

@@ -78,4 +78,17 @@ describe('Extraction et verdict', () => {
       reasons: [{ champ: 'fournisseur', code: 'MISSING' }],
     });
   });
+
+  it.each([
+    ['incohérent.pdf', 'total', 'TOTAL_MISMATCH'],
+    ['incertain.pdf', 'total', 'LOW_CONFIDENCE'],
+    ['futur.pdf', 'date', 'FUTURE_DATE'],
+  ])('envoie %s en revue sans modifier la valeur lue', async (filename, champ, code) => {
+    const document = await processFile(filename);
+    const [attempt] = document.extractions;
+
+    expect(document.status).toBe('NEEDS_REVIEW');
+    expect(document.events.at(-1)?.meta).toEqual({ reasons: [{ champ, code }] });
+    expect(attempt?.parsed).toEqual((attempt?.rawOutput as { output: unknown }).output);
+  });
 });
