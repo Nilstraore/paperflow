@@ -1,0 +1,27 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Atelier Fictif",
+      "numero": "INV-34099",
+      "date": "2026-01-26",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Classeur à levier",
+          "quantite": 4,
+          "prixUnitaire": 76.34
+        },
+        {
+          "description": "Affiche couleur",
+          "quantite": 18,
+          "prixUnitaire": 57.22
+        }
+      ],
+      "sousTotal": 1335.32,
+      "taxes": 199.97,
+      "total": 1535.29
+    }
+  }
+}

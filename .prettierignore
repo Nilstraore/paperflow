@@ -5,3 +5,5 @@ package-lock.json
 dist/
 coverage/
 generated/
+eval/dataset/
+eval/reports/

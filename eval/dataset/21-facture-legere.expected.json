@@ -1,0 +1,22 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Papeterie Exemple",
+      "numero": "2104",
+      "date": "2026-11-02",
+      "devise": "USD",
+      "lignes": [
+        {
+          "description": "Desk lamp",
+          "quantite": 18,
+          "prixUnitaire": 73.3
+        }
+      ],
+      "sousTotal": 1319.4,
+      "taxes": 105.55,
+      "total": 1424.95
+    }
+  }
+}

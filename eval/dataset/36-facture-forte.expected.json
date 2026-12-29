@@ -1,0 +1,37 @@
+{
+  "categorie": "forte",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Quincaillerie Modèle",
+      "numero": "FA47612",
+      "date": "2025-06-14",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 1,
+          "prixUnitaire": 143.22
+        },
+        {
+          "description": "Câble réseau 10 m",
+          "quantite": 24,
+          "prixUnitaire": 81.72
+        },
+        {
+          "description": "Chaise pliante",
+          "quantite": 16,
+          "prixUnitaire": 27.64
+        },
+        {
+          "description": "Ramette de papier",
+          "quantite": 10,
+          "prixUnitaire": 161.64
+        }
+      ],
+      "sousTotal": 4163.14,
+      "taxes": 623.43,
+      "total": 4786.57
+    }
+  }
+}

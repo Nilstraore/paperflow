@@ -1,0 +1,13 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Épicerie du Prototype",
+      "date": "2025-09-01",
+      "devise": "CAD",
+      "total": 26.9,
+      "moyenPaiement": "Interac"
+    }
+  }
+}

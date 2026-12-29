@@ -1,0 +1,23 @@
+{
+  "categorie": "propre",
+  "particularite": "Un rabais sépare le sous-total du total : les montants imprimés ne s’additionnent pas.",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Fournitures Boréales",
+      "numero": "10585",
+      "date": "2025-03-05",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Boîte de vis 4 mm",
+          "quantite": 18,
+          "prixUnitaire": 69.42
+        }
+      ],
+      "sousTotal": 1249.56,
+      "taxes": 168.41,
+      "total": 1293.01
+    }
+  }
+}

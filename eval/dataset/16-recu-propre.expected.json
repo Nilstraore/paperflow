@@ -1,0 +1,13 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Librairie Imaginaire",
+      "date": "2025-04-11",
+      "devise": "EUR",
+      "total": 64.89,
+      "moyenPaiement": "Interac"
+    }
+  }
+}

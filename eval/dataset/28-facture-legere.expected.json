@@ -1,0 +1,28 @@
+{
+  "categorie": "legere",
+  "particularite": "Un rabais sépare le sous-total du total : les montants imprimés ne s’additionnent pas.",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Atelier Fictif",
+      "numero": "FA90495",
+      "date": "2026-09-06",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Chaise pliante",
+          "quantite": 7,
+          "prixUnitaire": 15.49
+        },
+        {
+          "description": "Lampe de bureau",
+          "quantite": 23,
+          "prixUnitaire": 196.34
+        }
+      ],
+      "sousTotal": 4624.25,
+      "taxes": 623.23,
+      "total": 4785.05
+    }
+  }
+}

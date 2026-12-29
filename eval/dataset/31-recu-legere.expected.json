@@ -1,0 +1,13 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Boulangerie Exemple",
+      "date": "2025-09-08",
+      "devise": "EUR",
+      "total": 66.7,
+      "moyenPaiement": "Visa"
+    }
+  }
+}

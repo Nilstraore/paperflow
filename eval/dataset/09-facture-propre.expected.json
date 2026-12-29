@@ -1,0 +1,37 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Studio Hypothèse inc.",
+      "numero": "FA13100",
+      "date": "2026-01-05",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Boîte de vis 4 mm",
+          "quantite": 13,
+          "prixUnitaire": 210.31
+        },
+        {
+          "description": "Câble réseau 10 m",
+          "quantite": 15,
+          "prixUnitaire": 6.78
+        },
+        {
+          "description": "Classeur à levier",
+          "quantite": 5,
+          "prixUnitaire": 75.19
+        },
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 5,
+          "prixUnitaire": 96.98
+        }
+      ],
+      "sousTotal": 3696.58,
+      "taxes": 553.56,
+      "total": 4250.14
+    }
+  }
+}

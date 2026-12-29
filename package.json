@@ -21,7 +21,9 @@
     "pretypecheck": "npm run setup",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "pretest": "npm run setup",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate-docs": "npm run setup && npm run generate-docs -w @paperflow/api",
+    "eval": "npm run eval -w @paperflow/api --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

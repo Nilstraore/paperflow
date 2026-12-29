@@ -1,0 +1,13 @@
+{
+  "categorie": "forte",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Café Modèle",
+      "date": "2026-07-19",
+      "devise": "EUR",
+      "total": 14.39,
+      "moyenPaiement": "Comptant"
+    }
+  }
+}

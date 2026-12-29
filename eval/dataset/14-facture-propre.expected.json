@@ -1,0 +1,27 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Entrepôt Factice & Fils",
+      "numero": "2026/83455",
+      "date": "2025-06-30",
+      "devise": "EUR",
+      "lignes": [
+        {
+          "description": "Lampe de bureau",
+          "quantite": 8,
+          "prixUnitaire": 108.67
+        },
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 1,
+          "prixUnitaire": 239.54
+        }
+      ],
+      "sousTotal": 1108.9,
+      "taxes": 221.78,
+      "total": 1330.68
+    }
+  }
+}

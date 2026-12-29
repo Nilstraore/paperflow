@@ -1,0 +1,42 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Fournitures Boréales",
+      "numero": "F-42568",
+      "date": "2025-10-02",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Chaise pliante",
+          "quantite": 16,
+          "prixUnitaire": 150.6
+        },
+        {
+          "description": "Câble réseau 10 m",
+          "quantite": 17,
+          "prixUnitaire": 212.66
+        },
+        {
+          "description": "Boîte de vis 4 mm",
+          "quantite": 21,
+          "prixUnitaire": 20.95
+        },
+        {
+          "description": "Heure de consultation",
+          "quantite": 16,
+          "prixUnitaire": 223.11
+        },
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 14,
+          "prixUnitaire": 157.54
+        }
+      ],
+      "sousTotal": 12240.09,
+      "taxes": 1832.95,
+      "total": 14073.04
+    }
+  }
+}

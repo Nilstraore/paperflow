@@ -1,0 +1,42 @@
+{
+  "categorie": "forte",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Atelier Fictif",
+      "numero": "INV-74728",
+      "date": "2025-09-23",
+      "devise": "EUR",
+      "lignes": [
+        {
+          "description": "Câble réseau 10 m",
+          "quantite": 8,
+          "prixUnitaire": 48.48
+        },
+        {
+          "description": "Lampe de bureau",
+          "quantite": 14,
+          "prixUnitaire": 108.42
+        },
+        {
+          "description": "Heure de consultation",
+          "quantite": 16,
+          "prixUnitaire": 28.67
+        },
+        {
+          "description": "Classeur à levier",
+          "quantite": 2,
+          "prixUnitaire": 138.61
+        },
+        {
+          "description": "Ramette de papier",
+          "quantite": 2,
+          "prixUnitaire": 5.78
+        }
+      ],
+      "sousTotal": 2653.22,
+      "taxes": 530.64,
+      "total": 3183.86
+    }
+  }
+}

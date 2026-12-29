@@ -1,0 +1,27 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Services Témoin ltée",
+      "numero": "INV-7151",
+      "date": "2026-07-25",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Boîte de vis 4 mm",
+          "quantite": 8,
+          "prixUnitaire": 30.88
+        },
+        {
+          "description": "Affiche couleur",
+          "quantite": 12,
+          "prixUnitaire": 38.05
+        }
+      ],
+      "sousTotal": 703.64,
+      "taxes": 105.37,
+      "total": 809.01
+    }
+  }
+}

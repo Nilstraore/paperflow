@@ -1,0 +1,22 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Services Témoin ltée",
+      "numero": "F-57767",
+      "date": "2025-12-08",
+      "devise": "EUR",
+      "lignes": [
+        {
+          "description": "Chaise pliante",
+          "quantite": 15,
+          "prixUnitaire": 56.26
+        }
+      ],
+      "sousTotal": 843.9,
+      "taxes": 168.78,
+      "total": 1012.68
+    }
+  }
+}
