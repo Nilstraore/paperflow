@@ -41,7 +41,7 @@ describe('Extraction et verdict', () => {
 
     expect(document.status).toBe('VALIDATED');
     expect(document.extractions).toHaveLength(1);
-    expect(attempt).toMatchObject({ valid: true, model: 'demo-simule', promptVersion: 'v1' });
+    expect(attempt).toMatchObject({ valid: true, model: 'demo-simule', promptVersion: 'v3' });
     expect(attempt?.costUsd.toNumber()).toBeCloseTo(
       ((attempt?.inputTokens ?? 0) * 4 + (attempt?.outputTokens ?? 0) * 20) / 1_000_000,
       6,

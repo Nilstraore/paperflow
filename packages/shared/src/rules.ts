@@ -1,4 +1,9 @@
-import type { Confidence, DocumentData, Extraction } from './extraction.js';
+import {
+  type Confidence,
+  type DocumentData,
+  type Extraction,
+  OPTIONAL_FIELDS,
+} from './extraction.js';
 
 /** Raisons d'un envoi en revue, avec leur explication pour le réviseur. */
 export const REASON_LABELS = {
@@ -35,7 +40,13 @@ const CRITICAL_FIELDS: Record<Extraction['type'], readonly string[]> = {
   facture: ['fournisseur', 'numero', 'date', 'devise', 'total'],
   recu: ['fournisseur', 'date', 'devise', 'total'],
 };
-const RANK: Record<Confidence | 'aucune', number> = { aucune: 0, faible: 1, moyenne: 2, haute: 3 };
+const RANK: Record<Confidence | 'aucune', number> = {
+  aucune: 0,
+  absente: 1,
+  faible: 1,
+  moyenne: 2,
+  haute: 3,
+};
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 /** Absorbe l'imprécision des nombres à virgule, par exemple 0.1 + 0.2. */
 const EPSILON = 1e-9;
@@ -48,9 +59,10 @@ const EPSILON = 1e-9;
  * @returns les incohérences trouvées
  */
 export function checkRules(
-  { type, champs }: Extraction | DocumentData,
+  data: Extraction | DocumentData,
   { today, amountTolerance }: RuleSettings,
 ): Reason[] {
+  const { type, champs } = data;
   const reasons: Reason[] = [];
   const differ = (a: number, b: number) => Math.abs(a - b) > amountTolerance + EPSILON;
 
@@ -66,16 +78,17 @@ export function checkRules(
   }
   if (type === 'facture') {
     const { lignes, sousTotal, taxes, total } = champs;
-    if (lignes !== null && sousTotal !== null) {
-      const sum = lignes.reduce((acc, line) => acc + line.quantite * line.prixUnitaire, 0);
-      if (differ(sum, sousTotal)) {
-        reasons.push({ champ: 'sousTotal', code: 'LINES_MISMATCH' });
-      }
+    const sum = lignes?.reduce((acc, line) => acc + line.quantite * line.prixUnitaire, 0) ?? null;
+    if (sum !== null && sousTotal !== null && differ(sum, sousTotal)) {
+      reasons.push({ champ: 'sousTotal', code: 'LINES_MISMATCH' });
     }
-    if (sousTotal !== null && taxes !== null && total !== null) {
-      if (differ(sousTotal + taxes, total)) {
-        reasons.push({ champ: 'total', code: 'TOTAL_MISMATCH' });
-      }
+    // Sans sous-total imprimé, la somme des lignes en tient lieu : le total reste contrôlé.
+    const base = sousTotal ?? sum;
+    // Pas de taxes sur le document : rien à ajouter. Des taxes illisibles : on ne peut rien conclure.
+    const noTaxes = !('confiance' in data) || confidenceOf(data, 'taxes') === 'absente';
+    const added = taxes ?? (noTaxes ? 0 : null);
+    if (base !== null && added !== null && total !== null && differ(base + added, total)) {
+      reasons.push({ champ: 'total', code: 'TOTAL_MISMATCH' });
     }
   }
   return reasons;
@@ -93,19 +106,29 @@ export function reviewReasons(
   settings: RuleSettings & { readonly confidenceThreshold: ConfidenceThreshold },
 ): Reason[] {
   const missing = Object.entries(extraction.champs)
-    .filter(([champ, value]) => value === null && champ !== 'moyenPaiement')
+    .filter(([champ, value]) => value === null && !isLegitimatelyAbsent(extraction, champ))
     .map(([champ]): Reason => ({ champ, code: 'MISSING' }));
-  const alreadyMissing = new Set(missing.map((reason) => reason.champ));
-  const confidence: Record<string, Confidence> = extraction.confiance;
   const uncertain = CRITICAL_FIELDS[extraction.type]
     .filter(
       (champ) =>
-        !alreadyMissing.has(champ) &&
-        RANK[confidence[champ] ?? 'faible'] <= RANK[settings.confidenceThreshold],
+        (extraction.champs as Record<string, unknown>)[champ] !== null &&
+        RANK[confidenceOf(extraction, champ)] <= RANK[settings.confidenceThreshold],
     )
     .map((champ): Reason => ({ champ, code: 'LOW_CONFIDENCE' }));
 
   return [...missing, ...checkRules(extraction, settings), ...uncertain];
+}
+
+/** Le moyen de paiement n'est jamais exigé. Les autres champs facultatifs doivent être déclarés absents. */
+function isLegitimatelyAbsent(extraction: Extraction, champ: string): boolean {
+  return (
+    champ === 'moyenPaiement' ||
+    (OPTIONAL_FIELDS.has(champ) && confidenceOf(extraction, champ) === 'absente')
+  );
+}
+
+function confidenceOf({ confiance }: Extraction, champ: string): Confidence {
+  return (confiance as Record<string, Confidence>)[champ] ?? 'faible';
 }
 
 /** `2026-02-31` a le bon format mais n'existe pas : `Date` le décale au 3 mars. */

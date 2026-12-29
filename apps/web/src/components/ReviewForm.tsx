@@ -2,7 +2,7 @@ import type { Extraction, Reason, ReviewRequestInput } from '@paperflow/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type SyntheticEvent, useState } from 'react';
 import { RequestError, submitReview } from '../api.js';
-import { describeReason, fieldLabel } from '../labels.js';
+import { describeReason, fieldLabel, TYPE_LABELS } from '../labels.js';
 import {
   emptyLine,
   fromDraft,
@@ -24,7 +24,10 @@ interface ReviewFormProps {
 const HINTS: Partial<Record<SimpleField, string>> = {
   date: 'AAAA-MM-JJ',
   devise: 'Trois lettres, comme CAD',
-  moyenPaiement: 'Facultatif',
+  numero: 'facultatif',
+  sousTotal: 'facultatif',
+  taxes: 'facultatif',
+  moyenPaiement: 'facultatif',
 };
 
 /** Formulaire de vérification : corriger et valider, ou rejeter. */
@@ -114,7 +117,7 @@ export function ReviewForm({ documentId, extraction, reasons, onDone }: ReviewFo
               checked={draft.type === type}
               onChange={() => setDraft((current) => ({ ...current, type }))}
             />
-            {type === 'facture' ? 'Facture' : 'Reçu'}
+            {TYPE_LABELS[type]}
           </label>
         ))}
       </fieldset>
@@ -139,7 +142,9 @@ export function ReviewForm({ documentId, extraction, reasons, onDone }: ReviewFo
 
       {draft.type === 'facture' && (
         <fieldset className="lines">
-          <legend>Lignes</legend>
+          <legend>
+            Lignes <span className="muted">(facultatif)</span>
+          </legend>
           {notes('lignes')}
           {draft.lines.map((line, index) => (
             <div

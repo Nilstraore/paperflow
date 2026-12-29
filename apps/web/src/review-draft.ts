@@ -3,6 +3,7 @@ import {
   DocumentDataSchema,
   type Extraction,
   type Invoice,
+  OPTIONAL_FIELDS,
 } from '@paperflow/shared';
 
 /** Une ligne de facture en cours de saisie. */
@@ -49,7 +50,7 @@ export function toDraft(extraction: Extraction | null): ReviewDraft {
     const value = champs[field];
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
   };
-  const lines = (champs.lignes ?? []) as Invoice['lignes'];
+  const lines = (champs.lignes ?? []) as NonNullable<Invoice['lignes']>;
 
   return {
     type: extraction?.type ?? 'facture',
@@ -89,16 +90,24 @@ export function fromDraft({ type, fields, lines }: ReviewDraft): DraftResult {
   const champs: Record<string, unknown> = {};
   for (const field of SIMPLE_FIELDS[type]) {
     const value = fields[field].trim();
-    champs[field] = AMOUNTS.has(field) ? parseAmount(value) : value;
+    champs[field] =
+      value === '' && OPTIONAL_FIELDS.has(field)
+        ? null
+        : AMOUNTS.has(field)
+          ? parseAmount(value)
+          : value;
   }
-  if (type === 'recu') {
-    champs.moyenPaiement ||= null;
-  } else {
-    champs.lignes = lines.map((line) => ({
-      description: line.description.trim(),
-      quantite: parseAmount(line.quantite),
-      prixUnitaire: parseAmount(line.prixUnitaire),
-    }));
+  if (type === 'facture') {
+    // Une seule ligne laissée vide veut dire que le document n'en a pas.
+    const [only] = lines;
+    const isEmpty = lines.length === 1 && !only?.description.trim() && !only?.prixUnitaire.trim();
+    champs.lignes = isEmpty
+      ? null
+      : lines.map((line) => ({
+          description: line.description.trim(),
+          quantite: parseAmount(line.quantite),
+          prixUnitaire: parseAmount(line.prixUnitaire),
+        }));
   }
 
   const result = DocumentDataSchema.safeParse({ type, champs });

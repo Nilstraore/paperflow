@@ -50,7 +50,23 @@ Le cahier des charges demande un prompt v2 **justifié par les erreurs observée
 | Un total coupé peut être recalculé à partir des taxes                      | `null`, même si un calcul est possible          |
 | « Un léger doute » n'est pas une définition                                | Chaque niveau de confiance est décrit           |
 
-`v1` reste la version par défaut. Après la première évaluation, relis la section « Erreurs » du rapport : garde dans v2 ce qui corrige une erreur réelle, dans une version v3 si v2 a déjà servi.
+Après la première évaluation, relis la section « Erreurs » du rapport : garde dans v2 ce qui corrige une erreur réelle, dans une version v3 si v2 a déjà servi.
+
+## Pourquoi un prompt v3
+
+Un essai réel sur un contrat d'abonnement a montré que v1 et v2 envoyaient en vérification un document bien lu, parce qu'il n'imprime ni sous-total ni numéro de facture. v3 change trois choses :
+
+- il accepte les contrats, les relevés et les devis ;
+- il sépare une information **absente** du document d'une information **illisible** ;
+- il dit quel numéro et quelle date choisir quand il y en a plusieurs.
+
+**v3 est la version par défaut, mais elle n'est pas encore mesurée.** Compare-la à v1 sur le jeu de référence, avant de lui faire confiance :
+
+```bash
+docker compose run --rm api npm run eval -- --prompt v3
+```
+
+Le risque à surveiller : une information coupée que le modèle déclarerait absente. Le document serait alors validé avec un champ vide. Le jeu ne contient pas de contrat, pour garder la même empreinte. Un contrat fictif est dans `eval/exemples`.
 
 ## Résultats
 

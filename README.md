@@ -104,6 +104,14 @@ Ces réglages sont dans `.env`.
 openssl rand -hex 32
 ```
 
+## Ce qui part en vérification
+
+Le fournisseur, la date, la devise et le total sont obligatoires. Le numéro, les lignes, le sous-total et les taxes peuvent manquer si le document ne les imprime pas. S'ils sont imprimés mais illisibles, une personne vérifie.
+
+Les montants présents doivent toujours s'additionner. Si le document n'imprime que le total, il n'y a rien à recouper : seule la confiance du modèle compte.
+
+En mode réel, dépose `eval/exemples/contrat-abonnement.pdf` pour essayer un contrat fictif.
+
 ## Dépannage
 
 - **« port is already allocated »** : un autre programme utilise le port. Change `WEB_PORT`, `API_PORT` ou `DB_PORT` dans `.env`.
@@ -133,7 +141,7 @@ openssl rand -hex 32
 - Le mode démo montre le parcours, pas la précision du modèle. Celle-ci se mesure avec `npm run eval` et une clé API.
 - Un seul jeton pour tout le monde, sans comptes. Le nom du réviseur est déclaré, pas vérifié.
 - Les fichiers sont sur le disque local, sans chiffrement.
-- Deux types de documents seulement : factures et reçus.
+- Deux familles de documents : les factures (contrats, relevés et devis compris) et les reçus. Les dates de fin et les versements d'un contrat ne sont pas extraits.
 - La montée en charge n'a pas été testée.
 
 ## Licence

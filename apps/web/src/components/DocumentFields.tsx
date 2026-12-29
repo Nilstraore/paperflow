@@ -1,5 +1,5 @@
 import type { DocumentData, Extraction, Reason } from '@paperflow/shared';
-import { describeReason, fieldLabel } from '../labels.js';
+import { describeReason, fieldLabel, TYPE_LABELS } from '../labels.js';
 
 interface DocumentFieldsProps {
   readonly data: DocumentData | Extraction;
@@ -20,20 +20,24 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
       <dl>
         <div>
           <dt>Type</dt>
-          <dd>{data.type === 'facture' ? 'Facture' : 'Reçu'}</dd>
+          <dd>{TYPE_LABELS[data.type]}</dd>
         </div>
         {simple.map(([champ, value]) => (
           <div key={champ}>
             <dt>{fieldLabel(champ)}</dt>
             <dd>
               {value === null ? (
-                <span className="muted">Non lu</span>
+                <span className="muted">
+                  {!('confiance' in data) || confidence[champ] === 'absente'
+                    ? 'Absent du document'
+                    : 'Non lu'}
+                </span>
               ) : amounts.has(champ) ? (
                 formatAmount(Number(value), devise)
               ) : (
                 value
               )}
-              {confidence[champ] && confidence[champ] !== 'haute' && (
+              {confidence[champ] && !['haute', 'absente'].includes(confidence[champ]) && (
                 <span className="muted"> (confiance {confidence[champ]})</span>
               )}
               {reasons

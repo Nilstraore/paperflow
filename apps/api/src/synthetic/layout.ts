@@ -15,6 +15,9 @@ export interface LayoutStyle {
   /** Informations voisines des champs, qu'il ne faut pas confondre avec eux. */
   readonly details?: readonly string[];
   readonly footer?: string;
+  /** Remplace « Facture » et « Date », par exemple sur un contrat. */
+  readonly title?: string;
+  readonly dateLabel?: string;
 }
 
 export type FontFamily = 'sans' | 'serif' | 'mono';
@@ -108,7 +111,7 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
 
   page.text(champs.fournisseur, near, { size: 18, bold: true, align: style.header });
   page.down(34);
-  page.text(`${words.invoice} ${champs.numero}`, near, {
+  page.text(`${style.title ?? words.invoice} ${champs.numero ?? ''}`.trim(), near, {
     size: 13,
     bold: true,
     align: style.header,
@@ -117,7 +120,9 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
     page.text(detail, far, { align: farAlign, dy: index * 16 });
   });
   page.down(18);
-  page.text(`${words.date} : ${formatDate(champs.date, style)}`, near, { align: style.header });
+  page.text(`${style.dateLabel ?? words.date} : ${formatDate(champs.date, style)}`, near, {
+    align: style.header,
+  });
   page.down(18);
   page.text(`${words.currency} : ${champs.devise}`, near, { align: style.header });
   page.down(36);
@@ -127,7 +132,7 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
   page.text(words.price, 450, { bold: true, align: 'right' });
   page.text(words.amount, edge, { bold: true, align: 'right' });
   page.rule(6);
-  for (const line of champs.lignes) {
+  for (const line of champs.lignes ?? []) {
     page.down(22);
     page.text(line.description, page.margin);
     page.text(String(line.quantite), 350, { align: 'right' });
@@ -142,11 +147,13 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
     page.text(amount(value), edge, { bold, align: 'right' });
     page.down(18);
   };
-  row(words.subtotal, champs.sousTotal);
+  if (champs.sousTotal !== null) {
+    row(words.subtotal, champs.sousTotal);
+  }
   if (style.discount) {
     row(words.discount, -style.discount);
   }
-  for (const tax of style.taxLines ?? [{ label: words.taxes, amount: champs.taxes }]) {
+  for (const tax of style.taxLines ?? [{ label: words.taxes, amount: champs.taxes ?? 0 }]) {
     row(tax.label, tax.amount);
   }
   row(words.total, champs.total, true);
