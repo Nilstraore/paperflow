@@ -26,7 +26,7 @@ function invoice(
   fournisseur: string,
   numero: string,
   date: string,
-  lignes: Extract<DocumentData, { type: 'facture' }>['champs']['lignes'],
+  lignes: NonNullable<Extract<DocumentData, { type: 'facture' }>['champs']['lignes']>,
 ): DocumentData {
   const sousTotal = lignes.reduce((sum, line) => sum + line.quantite * line.prixUnitaire, 0);
   const taxes = Math.round(sousTotal * 14.975) / 100;

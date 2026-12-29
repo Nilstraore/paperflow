@@ -1,4 +1,4 @@
-import type { AuditEventView, DocumentStatus } from '@paperflow/shared';
+import type { AuditEventView, DocumentData, DocumentStatus } from '@paperflow/shared';
 import { REASON_LABELS } from '@paperflow/shared';
 
 /** États, dans les mots de l'utilisateur. */
@@ -9,6 +9,12 @@ export const STATUS_LABELS: Record<DocumentStatus, string> = {
   VALIDATED: 'Validé',
   REJECTED: 'Rejeté',
   FAILED: 'Échec',
+};
+
+/** Types de documents. */
+export const TYPE_LABELS: Record<DocumentData['type'], string> = {
+  facture: 'Facture ou contrat',
+  recu: 'Reçu',
 };
 
 const FIELD_LABELS: Record<string, string> = {

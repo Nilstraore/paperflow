@@ -66,9 +66,14 @@ export class MockLlmClient extends LlmClient {
 const byte = (digest: Buffer, index: number): number => digest[index] ?? 0;
 const round = (amount: number): number => Math.round(amount * 100) / 100;
 
-/** Une confiance haute pour chaque champ. */
+/** Une confiance haute pour chaque champ imprimé. */
 function withConfidence(data: DocumentData): unknown {
-  const confiance = Object.fromEntries(Object.keys(data.champs).map((champ) => [champ, 'haute']));
+  const confiance = Object.fromEntries(
+    Object.entries(data.champs).map(([champ, value]) => [
+      champ,
+      value === null ? 'absente' : 'haute',
+    ]),
+  );
   return { ...data, confiance };
 }
 

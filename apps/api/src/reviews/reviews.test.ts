@@ -84,6 +84,14 @@ describe('Revue humaine', () => {
     expect(after.attempts).toEqual(before);
   });
 
+  it('valide un contrat sans numéro ni sous-total', async () => {
+    const id = await processed('flou.pdf');
+    const data = { ...CORRECTED, champs: { ...CORRECTED.champs, numero: null, sousTotal: null } };
+
+    expect((await decide(id, { ...APPROVAL, data })).status).toBe(204);
+    expect(await detail(id)).toMatchObject({ status: 'VALIDATED', data });
+  });
+
   it("garde dans l'audit les champs corrigés, mais pas leur contenu", async () => {
     const id = await processed('flou.pdf');
     await decide(id, APPROVAL);
