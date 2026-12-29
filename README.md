@@ -2,7 +2,11 @@
 
 Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
 
-> **État : en développement.** L'extraction, la revue humaine et l'interface fonctionnent. Le jeu de référence et le script d'évaluation sont prêts, mais aucune évaluation réelle n'a encore été publiée. Le suivi des coûts reste à faire.
+> **État : version 1, sans mesure de qualité.** Tout le parcours fonctionne en mode démo. La précision du modèle n'est pas encore connue : aucune évaluation avec la vraie API n'a été publiée.
+
+![Vérification d'une facture dont le total est faux : le document à gauche, les champs lus à droite](docs/images/verification.png)
+
+_Tous les documents montrés sont inventés._
 
 ## Démarrer
 
@@ -22,8 +26,18 @@ La première construction télécharge les images et les dépendances, elle est 
 1. <http://localhost:5173> affiche six documents fictifs et le bandeau « Mode démo : données simulées ».
 2. Dépose un PDF : il passe de « En attente » à « Validé » en quelques secondes.
 3. L'onglet « À vérifier » liste les documents douteux. Ouvre-en un, corrige le champ annoté en rouge, puis valide.
-4. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
-5. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
+4. « Tableau de bord » affiche la dépense simulée, le plafond et les documents par état.
+5. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
+6. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
+
+<details>
+<summary>Voir les autres écrans</summary>
+
+![Liste des documents](docs/images/documents.png)
+
+![Tableau de bord](docs/images/tableau-de-bord.png)
+
+</details>
 
 ## Commandes utiles
 
@@ -36,6 +50,7 @@ La première construction télécharge les images et les dépendances, elle est 
 | Vérifier les types                        | `docker compose run --rm api npm run typecheck`      |
 | Parcours dans un navigateur (démo lancée) | `docker compose run --rm --build e2e`                |
 | Essayer le script d'évaluation, sans clé  | `docker compose run --rm api npm run eval -- --mock` |
+| Compter les documents à supprimer         | `docker compose run --rm api npm run purge`          |
 | Lancer les images de production           | `docker compose --profile prod up --build`           |
 
 Arrête la démo avec `docker compose down` avant de lancer la production : les deux utilisent les mêmes ports.
@@ -72,6 +87,23 @@ curl http://localhost:3000/documents
 curl http://localhost:3000/reviews/queue
 ```
 
+## Sécurité et coûts
+
+Ces réglages sont dans `.env`.
+
+| Réglage                | Effet                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `API_TOKEN`            | Protège l'API. Vide par défaut. L'interface demande alors le jeton                                |
+| `DAILY_COST_LIMIT_USD` | Au-delà, les documents attendent le lendemain. Il peut être dépassé du prix des lectures en cours |
+| `UPLOADS_PER_MINUTE`   | Limite les envois par adresse                                                                     |
+| `RETENTION_DAYS`       | Âge à partir duquel `npm run purge -- --confirm` supprime les documents                           |
+
+**Choisis un jeton avant d'ouvrir l'application à d'autres personnes**, et place-la derrière un serveur HTTPS. Sans HTTPS, le jeton circule en clair.
+
+```bash
+openssl rand -hex 32
+```
+
 ## Dépannage
 
 - **« port is already allocated »** : un autre programme utilise le port. Change `WEB_PORT`, `API_PORT` ou `DB_PORT` dans `.env`.
@@ -90,15 +122,19 @@ curl http://localhost:3000/reviews/queue
 | `packages/shared` | Schémas zod et types partagés entre l'API et l'interface |
 
 - [SPEC.md](SPEC.md) : ce qui est construit, et pourquoi.
+- [docs/architecture.md](docs/architecture.md) : les services, le parcours d'un document et les décisions.
+- [docs/confidentialite.md](docs/confidentialite.md) : ce qui est envoyé, gardé et supprimé.
 - [docs/evaluation.md](docs/evaluation.md) : ce qui est mesuré, comment, et les résultats.
 - [CLAUDE.md](CLAUDE.md) : règles de travail de l'assistant de développement.
 
 ## Limites connues
 
-- Le nom du réviseur est déclaré, pas vérifié : il n'y a pas de comptes utilisateurs.
-- L'API n'a pas encore d'authentification. Les ports ne sont ouverts que sur ta machine (`127.0.0.1`).
-- La précision du modèle n'est pas mesurée : aucun rapport d'évaluation réel n'est publié.
-- Données synthétiques seulement : aucun vrai document personnel ne doit entrer dans ce dépôt.
+- Données synthétiques seulement : la précision sur de vrais documents n'est pas démontrée.
+- Le mode démo montre le parcours, pas la précision du modèle. Celle-ci se mesure avec `npm run eval` et une clé API.
+- Un seul jeton pour tout le monde, sans comptes. Le nom du réviseur est déclaré, pas vérifié.
+- Les fichiers sont sur le disque local, sans chiffrement.
+- Deux types de documents seulement : factures et reçus.
+- La montée en charge n'a pas été testée.
 
 ## Licence
 
