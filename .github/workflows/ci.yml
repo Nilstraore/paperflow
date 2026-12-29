@@ -46,3 +46,14 @@ jobs:
       - run: curl --fail --silent --show-error http://localhost:5173/api/health
       - if: failure()
         run: docker compose --profile prod logs
+
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Tout l'historique : un secret supprimé reste lisible dans un ancien commit.
+          fetch-depth: 0
+      - run: docker run --rm --volume "$PWD:/depot:ro" zricethezav/gitleaks:v8.30.0 git /depot --redact --no-banner

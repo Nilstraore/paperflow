@@ -12,6 +12,10 @@ import { ApiError } from './api-error.js';
 const DEFAULT_ERRORS: Record<number, { code: string; message: string }> = {
   400: { code: 'BAD_REQUEST', message: 'La requête est mal formée.' },
   404: { code: 'NOT_FOUND', message: 'Cette adresse n’existe pas.' },
+  429: {
+    code: 'TOO_MANY_REQUESTS',
+    message: 'Trop de demandes en peu de temps. Réessaie dans une minute.',
+  },
   413: { code: 'FILE_TOO_LARGE', message: 'Le fichier dépasse la taille maximale autorisée.' },
 };
 

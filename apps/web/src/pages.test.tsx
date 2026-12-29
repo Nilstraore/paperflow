@@ -73,6 +73,7 @@ const page = (items: object[]) =>
 
 describe('Pages', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     calls.length = 0;
     answers = {
       '/api/health': Response.json({ status: 'ok', mode: 'demo', database: 'up' }),
@@ -217,5 +218,55 @@ describe('Pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
 
     expect(await screen.findByRole('heading', { name: 'À vérifier' })).toBeTruthy();
+  });
+
+  it('demande le jeton, puis l’envoie avec chaque lecture', async () => {
+    const withToken = (body: Response) => (init?: RequestInit) =>
+      new Headers(init?.headers).get('authorization') === 'Bearer bon-jeton'
+        ? body.clone()
+        : Response.json(
+            { statusCode: 401, code: 'UNAUTHORIZED', message: 'Jeton absent ou faux.' },
+            { status: 401 },
+          );
+    open('/', {
+      '/api/reviews/queue?page=1': withToken(page([])),
+      '/api/documents?page=1': withToken(page([summary('VALIDATED')])),
+    });
+    await userEvent.type(await screen.findByLabelText(/Jeton/), 'mauvais');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrer' }));
+    expect(await screen.findByText('Ce jeton a été refusé.')).toBeTruthy();
+
+    await userEvent.clear(screen.getByLabelText(/Jeton/));
+    await userEvent.type(screen.getByLabelText(/Jeton/), 'bon-jeton');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrer' }));
+
+    expect(await screen.findByText('facture-test.pdf')).toBeTruthy();
+  });
+
+  it('affiche les coûts et l’absence d’évaluation', async () => {
+    open('/tableau-de-bord', {
+      '/api/stats': Response.json({
+        documents: { total: 4, byStatus: { VALIDATED: 3, NEEDS_REVIEW: 1 } },
+        review: { decided: 4, sentToReview: 1 },
+        costs: {
+          todayUsd: 5,
+          dailyLimitUsd: 5,
+          suspended: true,
+          totalUsd: 6,
+          averagePerDocumentUsd: 1.5,
+          daily: [
+            { day: '2026-12-27', costUsd: 0 },
+            { day: '2026-12-28', costUsd: 5 },
+          ],
+        },
+        averageLatencyMs: 800,
+        lastEvaluation: null,
+      }),
+    });
+
+    expect(await screen.findByText(/Les traitements sont suspendus/)).toBeTruthy();
+    expect(screen.getByText('1 sur 4 documents lus')).toBeTruthy();
+    expect(screen.getByText(/Aucune évaluation réelle/)).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Dépense par jour/ })).toBeTruthy();
   });
 });

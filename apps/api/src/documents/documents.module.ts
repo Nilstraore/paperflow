@@ -3,6 +3,7 @@ import { MulterModule } from '@nestjs/platform-express';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { JobsModule } from '../jobs/jobs.module.js';
+import { RateLimitModule } from '../security/rate-limit.module.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { DocumentsController } from './documents.controller.js';
 import { DocumentsService } from './documents.service.js';
@@ -13,6 +14,7 @@ import { DocumentsService } from './documents.service.js';
     DatabaseModule,
     StorageModule,
     JobsModule,
+    RateLimitModule,
     MulterModule.registerAsync({
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => ({

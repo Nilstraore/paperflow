@@ -9,6 +9,7 @@ import {
   Res,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -20,6 +21,7 @@ import {
   type FullDocument,
   type UploadResponse,
 } from '@paperflow/shared';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { ApiError } from '../errors/api-error.js';
 import { idPipe } from '../errors/id.pipe.js';
@@ -38,9 +40,11 @@ export class DocumentsController {
    * @param file fichier reçu, gardé en mémoire et limité en taille par `MulterModule`
    * @param response réponse HTTP, pour choisir entre 202 (nouveau) et 200 (déjà connu)
    * @returns l'identifiant et le statut du document
-   * @throws ApiError 400 sans fichier, 413 s'il est trop gros, 415 si son type est refusé
+   * @throws ApiError 400 sans fichier, 413 s'il est trop gros, 415 si son type est refusé,
+   *   429 après trop d'envois
    */
   @Post()
+  @UseGuards(ThrottlerGuard)
   @UseInterceptors(FileInterceptor('file'))
   async upload(
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -97,9 +101,11 @@ export class DocumentsController {
    * `POST /documents/:id/reprocess` : relance l'extraction.
    *
    * @param id identifiant du document
-   * @throws ApiError 409 si le document est déjà en file ou en cours de traitement
+   * @throws ApiError 409 si le document est déjà en file ou en cours de traitement, 429 après
+   *   trop de demandes
    */
   @Post(':id/reprocess')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.ACCEPTED)
   reprocess(@Param('id', idPipe) id: string): Promise<void> {
     return this.documents.reprocess(id);

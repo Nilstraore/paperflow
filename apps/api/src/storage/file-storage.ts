@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 
@@ -43,6 +43,21 @@ export class FileStorage {
    */
   async delete(name: string): Promise<void> {
     await rm(this.pathOf(name), { force: true });
+  }
+
+  /**
+   * @param limit date limite
+   * @returns les noms générés par `save` dont le fichier est plus ancien
+   */
+  async listOlderThan(limit: Date): Promise<string[]> {
+    const names = await readdir(this.config.uploadDir).catch(() => []);
+    const old: string[] = [];
+    for (const name of names.filter((candidate) => GENERATED_NAME.test(candidate))) {
+      if ((await stat(this.pathOf(name))).mtime < limit) {
+        old.push(name);
+      }
+    }
+    return old;
   }
 
   private pathOf(name: string): string {
