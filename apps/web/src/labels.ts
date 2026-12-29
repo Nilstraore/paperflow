@@ -1,4 +1,4 @@
-import type { AuditEventView, DocumentData, DocumentStatus } from '@paperflow/shared';
+import type { AuditEventView, DocumentData, DocumentStatus, InfoField } from '@paperflow/shared';
 import { REASON_LABELS } from '@paperflow/shared';
 
 /** États, dans les mots de l'utilisateur. */
@@ -29,7 +29,59 @@ const FIELD_LABELS: Record<string, string> = {
   taxes: 'Taxes',
   total: 'Total',
   moyenPaiement: 'Moyen de paiement',
+  fournisseurAdresse: 'Adresse du fournisseur',
+  fournisseurTelephone: 'Téléphone du fournisseur',
+  fournisseurCourriel: 'Courriel du fournisseur',
+  fournisseurSite: 'Site web',
+  fournisseurTaxes: 'Numéros de TPS et TVQ',
+  clientNom: 'Client',
+  clientNumero: 'Numéro de client',
+  clientAdresse: 'Adresse du client',
+  clientTelephone: 'Téléphone du client',
+  clientCourriel: 'Courriel du client',
+  echeance: 'Échéance',
+  modalites: 'Modalités de paiement',
+  periodeDebut: 'Début de la période',
+  periodeFin: 'Fin de la période',
+  commande: 'Bon de commande',
 };
+
+/** Informations complémentaires, rangées comme elles sont affichées. Le titre dit déjà de qui on parle. */
+export const INFO_GROUPS: readonly {
+  readonly title: string;
+  readonly fields: readonly (readonly [field: InfoField, label: string])[];
+}[] = [
+  {
+    title: 'Fournisseur',
+    fields: [
+      ['fournisseurAdresse', 'Adresse'],
+      ['fournisseurTelephone', 'Téléphone'],
+      ['fournisseurCourriel', 'Courriel'],
+      ['fournisseurSite', 'Site web'],
+      ['fournisseurTaxes', 'TPS et TVQ'],
+    ],
+  },
+  {
+    title: 'Client',
+    fields: [
+      ['clientNom', 'Nom'],
+      ['clientNumero', 'Numéro'],
+      ['clientAdresse', 'Adresse'],
+      ['clientTelephone', 'Téléphone'],
+      ['clientCourriel', 'Courriel'],
+    ],
+  },
+  {
+    title: 'Paiement et période',
+    fields: [
+      ['echeance', 'Échéance'],
+      ['modalites', 'Modalités'],
+      ['periodeDebut', 'Début'],
+      ['periodeFin', 'Fin'],
+      ['commande', 'Bon de commande'],
+    ],
+  },
+];
 
 /** Nom d'un champ, ou son nom technique s'il est inconnu. */
 export function fieldLabel(champ: string): string {
@@ -80,6 +132,31 @@ const calendarDay = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', time
 /** @param day date au format AAAA-MM-JJ */
 export function formatDay(day: string): string {
   return calendarDay.format(new Date(day));
+}
+
+/**
+ * Écrit en toutes lettres une date lue sur un document.
+ *
+ * @param text date AAAA-MM-JJ, ou un autre texte, rendu tel quel : le document peut être mal écrit
+ */
+export function formatReadDate(text: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
+    ? formatDay(text)
+    : text;
+}
+
+/**
+ * Le code de la devise suit le montant : « $ » serait ambigu entre plusieurs pays.
+ *
+ * @param value montant
+ * @param currency code à trois lettres, ou `null` s'il n'a pas été lu
+ */
+export function formatAmount(value: number, currency: string | null): string {
+  const amount = value.toLocaleString('fr-CA', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+  return currency ? `${amount} ${currency}` : amount;
 }
 
 /** @param ratio nombre entre 0 et 1 */

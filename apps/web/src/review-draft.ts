@@ -2,6 +2,9 @@ import {
   type DocumentData,
   DocumentDataSchema,
   type Extraction,
+  INFO_FIELDS,
+  type InfoField,
+  type Infos,
   type Invoice,
   OPTIONAL_FIELDS,
 } from '@paperflow/shared';
@@ -29,6 +32,7 @@ export interface ReviewDraft {
   readonly type: DocumentData['type'];
   readonly fields: Readonly<Record<SimpleField, string>>;
   readonly lines: readonly LineDraft[];
+  readonly infos: Readonly<Record<InfoField, string>>;
 }
 
 let nextKey = 0;
@@ -73,6 +77,9 @@ export function toDraft(extraction: Extraction | null): ReviewDraft {
             prixUnitaire: String(line.prixUnitaire),
           }))
         : [emptyLine()],
+    infos: Object.fromEntries(
+      INFO_FIELDS.map((field) => [field, extraction?.infos?.[field] ?? '']),
+    ) as Record<InfoField, string>,
   };
 }
 
@@ -86,7 +93,7 @@ export type DraftResult =
  *
  * @param draft saisie du réviseur
  */
-export function fromDraft({ type, fields, lines }: ReviewDraft): DraftResult {
+export function fromDraft({ type, fields, lines, infos }: ReviewDraft): DraftResult {
   const champs: Record<string, unknown> = {};
   for (const field of SIMPLE_FIELDS[type]) {
     const value = fields[field].trim();
@@ -110,7 +117,7 @@ export function fromDraft({ type, fields, lines }: ReviewDraft): DraftResult {
         }));
   }
 
-  const result = DocumentDataSchema.safeParse({ type, champs });
+  const result = DocumentDataSchema.safeParse({ type, champs, infos: filled(infos) });
   if (result.success) {
     return { data: result.data, errors: null };
   }
@@ -122,6 +129,18 @@ export function fromDraft({ type, fields, lines }: ReviewDraft): DraftResult {
     );
   }
   return { data: null, errors };
+}
+
+/** Ne garde que les informations remplies : un texte vide veut dire « pas sur le document ». */
+function filled(infos: Readonly<Record<InfoField, string>>): Infos {
+  const kept: Infos = {};
+  for (const field of INFO_FIELDS) {
+    const value = infos[field].trim();
+    if (value) {
+      kept[field] = value;
+    }
+  }
+  return kept;
 }
 
 /** Accepte « 1 234,50 » comme « 1234.50 ». Rend `NaN`, refusé par le schéma, si ce n'est pas un nombre. */

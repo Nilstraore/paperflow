@@ -84,6 +84,29 @@ describe('Revue humaine', () => {
     expect(after.attempts).toEqual(before);
   });
 
+  it('corrige une information, et la retient avec le résumé du document', async () => {
+    const id = await processed('incohérent.pdf');
+    const { attempts } = await detail(id);
+    const read = attempts[0]?.parsed;
+    const infos = { ...read?.infos, clientNom: 'Client Corrigé' };
+    await decide(id, { ...APPROVAL, data: { ...CORRECTED, infos } });
+    const after = await detail(id);
+    const validated = (await audit(id)).find(({ action }) => action === 'REVIEW_VALIDATED');
+
+    expect(after.data?.infos).toEqual(infos);
+    expect(after.apercu).toMatchObject({ client: 'Client Corrigé', total: 115 });
+    expect(validated?.meta?.correctedFields).toContain('clientNom');
+    expect(validated?.meta?.correctedFields).not.toContain('echeance');
+    expect(JSON.stringify(validated)).not.toContain('Client Corrigé');
+  });
+
+  it('refuse une information inconnue ou trop longue', async () => {
+    const id = await processed('incohérent.pdf');
+    for (const infos of [{ carteBancaire: '4' }, { clientNom: 'a'.repeat(1001) }]) {
+      expect((await decide(id, { ...APPROVAL, data: { ...CORRECTED, infos } })).status).toBe(400);
+    }
+  });
+
   it('valide un contrat sans numéro ni sous-total', async () => {
     const id = await processed('flou.pdf');
     const data = { ...CORRECTED, champs: { ...CORRECTED.champs, numero: null, sousTotal: null } };

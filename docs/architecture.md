@@ -54,6 +54,7 @@ Tous ces chemins sont dans `apps/api/src`.
 | `reviews`    | File de revue, corrections, décisions                               |
 | `costs`      | Plafond de dépense par jour                                         |
 | `stats`      | Chiffres du tableau de bord                                         |
+| `suppliers`  | Fournisseurs, déduits des documents validés                         |
 | `security`   | Jeton, en-têtes, limites de débit                                   |
 | `retention`  | Suppression après la durée de conservation                          |
 | `evaluation` | Mesure de la qualité sur le jeu de référence                        |

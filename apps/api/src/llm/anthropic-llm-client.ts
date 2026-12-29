@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { EXTRACTION_TOOL } from './extraction-tool.js';
+import { DETAILED_EXTRACTION_TOOL, EXTRACTION_TOOL } from './extraction-tool.js';
 import { LlmClient, LlmError, type LlmRequest, type LlmResponse } from './llm-client.js';
 
 /** Effort de réflexion demandé au modèle : plus il est haut, plus l'appel coûte. */
@@ -58,7 +58,7 @@ export class AnthropicLlmClient extends LlmClient {
 
     return {
       model: this.model,
-      output: (call?.input as { extraction?: unknown } | undefined)?.extraction ?? null,
+      output: toOutput(call?.input),
       stopReason: message.stop_reason ?? 'inconnu',
       inputTokens:
         usage.input_tokens +
@@ -76,7 +76,7 @@ export class AnthropicLlmClient extends LlmClient {
         max_tokens: MAX_OUTPUT_TOKENS,
         output_config: { effort: this.effort },
         system: request.prompt.system,
-        tools: [EXTRACTION_TOOL],
+        tools: [request.prompt.readsInfos ? DETAILED_EXTRACTION_TOOL : EXTRACTION_TOOL],
         // Les modèles actuels refusent qu'on force un outil : la consigne le demande, et l'absence
         // d'appel est traitée comme un essai invalide.
         tool_choice: { type: 'auto', disable_parallel_tool_use: true },
@@ -96,6 +96,14 @@ export class AnthropicLlmClient extends LlmClient {
       throw error;
     }
   }
+}
+
+/** Réunit les champs et les informations complémentaires, que l'outil reçoit côte à côte. */
+function toOutput(input: unknown): unknown {
+  const { extraction, infos } = (input ?? {}) as { extraction?: unknown; infos?: unknown };
+  return infos !== undefined && typeof extraction === 'object' && extraction !== null
+    ? { ...extraction, infos }
+    : (extraction ?? null);
 }
 
 function toBlock({ content, mimeType }: LlmRequest): Anthropic.ContentBlockParam {

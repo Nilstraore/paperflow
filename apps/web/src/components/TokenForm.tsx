@@ -15,7 +15,7 @@ export function TokenForm() {
   };
 
   return (
-    <form className="token" onSubmit={onSubmit}>
+    <form className="token sheet" onSubmit={onSubmit}>
       <h1>Accès protégé</h1>
       <p>Entre le jeton défini par API_TOKEN dans le fichier .env du serveur.</p>
       <div className="field">

@@ -1,4 +1,4 @@
-import type { UploadResponse } from '@paperflow/shared';
+import type { Extraction, UploadResponse } from '@paperflow/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApi, type TestApi } from '../../test/api.js';
@@ -41,7 +41,7 @@ describe('Extraction et verdict', () => {
 
     expect(document.status).toBe('VALIDATED');
     expect(document.extractions).toHaveLength(1);
-    expect(attempt).toMatchObject({ valid: true, model: 'demo-simule', promptVersion: 'v3' });
+    expect(attempt).toMatchObject({ valid: true, model: 'demo-simule', promptVersion: 'v4' });
     expect(attempt?.costUsd.toNumber()).toBeCloseTo(
       ((attempt?.inputTokens ?? 0) * 4 + (attempt?.outputTokens ?? 0) * 20) / 1_000_000,
       6,
@@ -52,6 +52,15 @@ describe('Extraction et verdict', () => {
       'EXTRACTION_ATTEMPTED',
       'AUTO_VALIDATED',
     ]);
+  });
+
+  it('garde l’essentiel de la lecture sur le document', async () => {
+    const document = await processFile('facture-apercu.pdf');
+    const parsed = document.extractions[0]?.parsed as Extraction;
+
+    expect(document.supplier).toBe(parsed.champs.fournisseur);
+    expect(document.total?.toNumber()).toBe(parsed.champs.total);
+    expect(document.infos).toMatchObject({ clientNom: 'Entreprise Démonstration' });
   });
 
   it('valide au second essai', async () => {
@@ -66,6 +75,7 @@ describe('Extraction et verdict', () => {
 
     expect(document.status).toBe('NEEDS_REVIEW');
     expect(document.extractions.map((attempt) => attempt.parsed)).toEqual([null, null]);
+    expect(document.supplier).toBeNull();
     expect(document.actions.at(-1)).toBe('REVIEW_REQUESTED');
   });
 

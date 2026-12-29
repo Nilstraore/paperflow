@@ -33,7 +33,7 @@ function ApiUnreachable() {
 function HealthDetails({ health }: { health: HealthResponse }) {
   const databaseIsUp = health.database === 'up';
   return (
-    <dl>
+    <dl className="sheet">
       <div>
         <dt>API</dt>
         <dd className="good">En ligne</dd>

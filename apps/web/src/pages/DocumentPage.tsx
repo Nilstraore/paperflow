@@ -1,10 +1,13 @@
 import type { AuditEventView, ExtractionAttemptView, FullDocument } from '@paperflow/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { fetchAudit, fetchDocument, reprocessDocument } from '../api.js';
 import { DocumentFields } from '../components/DocumentFields.js';
-import { ErrorMessage, Loading } from '../components/Feedback.js';
+import { ErrorMessage, Loading, ReadingInProgress } from '../components/Feedback.js';
 import { FilePreview } from '../components/FilePreview.js';
+import { Icon } from '../components/Icon.js';
+import { Overview } from '../components/Overview.js';
 import { ReviewForm } from '../components/ReviewForm.js';
 import { StatusBadge } from '../components/StatusBadge.js';
 import { describeEvent, formatCost, formatDateTime } from '../labels.js';
@@ -13,6 +16,8 @@ import { isPending, REFRESH_MS } from '../refresh.js';
 /** Un document : l'original à gauche, ce qui en a été lu à droite. */
 export function DocumentPage() {
   const { id = '' } = useParams();
+  // Sur un petit écran, une seule des deux parties est visible à la fois.
+  const [side, setSide] = useState<'data' | 'file'>('data');
   const document = useQuery({
     queryKey: ['document', id],
     queryFn: () => fetchDocument(id),
@@ -30,15 +35,28 @@ export function DocumentPage() {
 
   return (
     <>
+      <Link to="/" className="back">
+        <Icon name="back" />
+        Tous les documents
+      </Link>
       <header className="title">
         <h1>{data.filename}</h1>
         <StatusBadge status={data.status} />
       </header>
-      <div className="desk">
-        <section aria-label="Document original">
+      {!isPending(data.status) && <Overview apercu={data.apercu} />}
+      <div className="switch" role="group" aria-label="Partie affichée">
+        <button type="button" aria-pressed={side === 'data'} onClick={() => setSide('data')}>
+          Données lues
+        </button>
+        <button type="button" aria-pressed={side === 'file'} onClick={() => setSide('file')}>
+          Original
+        </button>
+      </div>
+      <div className="desk" data-side={side}>
+        <section aria-label="Document original" className="desk-file">
           <FilePreview id={data.id} filename={data.filename} mimeType={data.mimeType} />
         </section>
-        <section aria-label="Données lues">
+        <section aria-label="Données lues" className="desk-data">
           <Reading document={data} />
           <Reprocess document={data} />
         </section>
@@ -58,7 +76,7 @@ function Reading({ document }: { document: FullDocument }) {
   switch (document.status) {
     case 'UPLOADED':
     case 'PROCESSING':
-      return <Loading>Lecture en cours. Cette page se met à jour toute seule.</Loading>;
+      return <ReadingInProgress />;
     case 'NEEDS_REVIEW':
       return (
         <ReviewForm
@@ -127,7 +145,7 @@ function Attempts({ attempts }: { attempts: readonly ExtractionAttemptView[] }) 
     <section>
       <h2>Lectures par le modèle</h2>
       <p className="muted">Coût total : {formatCost(total)}</p>
-      <div className="scroll">
+      <div className="scroll sheet" tabIndex={0} role="region" aria-label="Lectures par le modèle">
         <table>
           <thead>
             <tr>
