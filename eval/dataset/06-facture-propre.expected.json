@@ -1,0 +1,27 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Quincaillerie Modèle",
+      "numero": "INV-27133",
+      "date": "2025-06-14",
+      "devise": "USD",
+      "lignes": [
+        {
+          "description": "Paper ream",
+          "quantite": 18,
+          "prixUnitaire": 46.88
+        },
+        {
+          "description": "Box of 4 mm screws",
+          "quantite": 12,
+          "prixUnitaire": 110.16
+        }
+      ],
+      "sousTotal": 2165.76,
+      "taxes": 173.26,
+      "total": 2339.02
+    }
+  }
+}

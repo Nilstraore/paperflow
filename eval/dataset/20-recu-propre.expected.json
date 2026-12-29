@@ -1,0 +1,13 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Café Modèle",
+      "date": "2026-11-09",
+      "devise": "CAD",
+      "total": 136.71,
+      "moyenPaiement": "Visa"
+    }
+  }
+}

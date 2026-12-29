@@ -1,0 +1,22 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Maison Échantillon",
+      "numero": "FA23661",
+      "date": "2025-04-01",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 11,
+          "prixUnitaire": 191.97
+        }
+      ],
+      "sousTotal": 2111.67,
+      "taxes": 316.22,
+      "total": 2427.89
+    }
+  }
+}

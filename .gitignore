@@ -13,3 +13,6 @@ generated/
 
 # Documents téléversés en local
 uploads/
+
+# Rapports du faux client : ils ne mesurent rien.
+eval/reports/simules/

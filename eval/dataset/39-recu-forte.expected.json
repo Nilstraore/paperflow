@@ -1,0 +1,13 @@
+{
+  "categorie": "forte",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Librairie Imaginaire",
+      "date": "2025-11-16",
+      "devise": "EUR",
+      "total": 99.04,
+      "moyenPaiement": "Comptant"
+    }
+  }
+}

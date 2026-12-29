@@ -1,0 +1,22 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Quincaillerie Modèle",
+      "numero": "INV-97644",
+      "date": "2026-06-24",
+      "devise": "USD",
+      "lignes": [
+        {
+          "description": "Box of 4 mm screws",
+          "quantite": 21,
+          "prixUnitaire": 85.93
+        }
+      ],
+      "sousTotal": 1804.53,
+      "taxes": 144.36,
+      "total": 1948.89
+    }
+  }
+}

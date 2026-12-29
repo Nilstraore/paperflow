@@ -13,7 +13,7 @@ import { ProcessingModule } from './jobs/processing.module.js';
 import { createLogger } from './logging.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { ReviewsService } from './reviews/reviews.service.js';
-import { renderSyntheticPdf } from './synthetic/synthetic-pdf.js';
+import { renderDemoPdf } from './synthetic/synthetic-pdf.js';
 
 /** Rassemble les services nécessaires au remplissage de la base. */
 @Module({
@@ -107,7 +107,7 @@ try {
   const isEmpty = (await app.get(PrismaService).document.count()) === 0;
   if (isDemo && isEmpty) {
     for (const { filename, data, review } of DOCUMENTS) {
-      const file = await renderSyntheticPdf(data, { embedData: true });
+      const file = await renderDemoPdf(data);
       const { id } = await app.get(DocumentsService).upload(filename, file);
       await app.get(JobProcessor).runNext();
       if (review) {

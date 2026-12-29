@@ -1,0 +1,32 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Fournitures Boréales",
+      "numero": "FA15444",
+      "date": "2025-01-28",
+      "devise": "EUR",
+      "lignes": [
+        {
+          "description": "Lampe de bureau",
+          "quantite": 14,
+          "prixUnitaire": 232.9
+        },
+        {
+          "description": "Chaise pliante",
+          "quantite": 12,
+          "prixUnitaire": 133.55
+        },
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 23,
+          "prixUnitaire": 208.45
+        }
+      ],
+      "sousTotal": 9657.55,
+      "taxes": 1931.51,
+      "total": 11589.06
+    }
+  }
+}

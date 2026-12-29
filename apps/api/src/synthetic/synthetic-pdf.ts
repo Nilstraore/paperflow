@@ -1,78 +1,60 @@
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { DocumentData } from '@paperflow/shared';
-import { PDFDocument, type PDFFont, StandardFonts } from 'pdf-lib';
 import { encodeDemoData } from './demo-data.js';
+import { type FontFamily, layOut, type PageLayout, PLAIN_STYLE } from './layout.js';
 
-const PAGE = { width: 595, height: 842 };
-const MARGIN = 56;
 /** Date fixe : le même contenu donne toujours le même fichier, donc la même empreinte. */
 const CREATED_AT = new Date('2026-01-01T00:00:00Z');
 
+const FONTS: Record<FontFamily, readonly [regular: StandardFonts, bold: StandardFonts]> = {
+  sans: [StandardFonts.Helvetica, StandardFonts.HelveticaBold],
+  serif: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold],
+  mono: [StandardFonts.Courier, StandardFonts.CourierBold],
+};
+
 /**
- * Dessine une facture ou un reçu fictif.
+ * Dessine une page en PDF.
  *
- * @param data données à imprimer, entièrement inventées
- * @param options.embedData ajoute les données au fichier pour que le faux client du mode démo les
- *   retrouve. À ne jamais activer pour le jeu d'évaluation : le modèle réel pourrait les lire.
- * @returns le PDF
+ * @param page page mise en forme
+ * @returns le fichier
  */
-export async function renderSyntheticPdf(
-  data: DocumentData,
-  { embedData = false } = {},
-): Promise<Buffer> {
+export async function renderPdf(page: PageLayout): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   pdf.setCreationDate(CREATED_AT);
   pdf.setModificationDate(CREATED_AT);
-  const page = pdf.addPage([PAGE.width, PAGE.height]);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  let y = PAGE.height - MARGIN;
+  const sheet = pdf.addPage([page.width, page.height]);
+  const [regularName, boldName] = FONTS[page.font];
+  const regular = await pdf.embedFont(regularName);
+  const bold = await pdf.embedFont(boldName);
 
-  const text = (value: string, x: number, font: PDFFont = regular, size = 11) => {
-    page.drawText(value, { x, y, font, size });
-  };
-  const right = (value: string, x: number, font: PDFFont = regular) => {
-    text(value, x - font.widthOfTextAtSize(value, 11), font);
-  };
-  const { champs } = data;
-  const edge = PAGE.width - MARGIN;
-  const amount = (value: number) => `${value.toFixed(2)} ${champs.devise}`;
-
-  text(champs.fournisseur, MARGIN, bold, 18);
-  y -= 34;
-  text(data.type === 'facture' ? `Facture ${data.champs.numero}` : 'Reçu', MARGIN, bold, 13);
-  y -= 18;
-  text(`Date : ${champs.date}`, MARGIN);
-  y -= 36;
-
-  if (data.type === 'facture') {
-    text('Description', MARGIN, bold);
-    right('Quantité', 350, bold);
-    right('Prix unitaire', 450, bold);
-    right('Montant', edge, bold);
-    for (const line of data.champs.lignes) {
-      y -= 20;
-      text(line.description, MARGIN);
-      right(String(line.quantite), 350);
-      right(line.prixUnitaire.toFixed(2), 450);
-      right((line.quantite * line.prixUnitaire).toFixed(2), edge);
-    }
-    y -= 34;
-    right('Sous-total', 450);
-    right(amount(data.champs.sousTotal), edge);
-    y -= 18;
-    right('Taxes', 450);
-    right(amount(data.champs.taxes), edge);
-    y -= 18;
+  for (const item of page.items) {
+    const font = item.bold ? bold : regular;
+    const width = font.widthOfTextAtSize(item.text, item.size);
+    const shift = item.align === 'right' ? width : item.align === 'center' ? width / 2 : 0;
+    // En PDF, l'origine est en bas de la page.
+    const y = page.height - item.y;
+    sheet.drawText(item.text, { x: item.x - shift, y, font, size: item.size });
   }
-  right('Total', 450, bold);
-  right(amount(champs.total), edge, bold);
-  if (data.type === 'recu' && data.champs.moyenPaiement) {
-    y -= 24;
-    text(`Payé par ${data.champs.moyenPaiement}`, MARGIN);
+  for (const height of page.rules) {
+    const y = page.height - height;
+    sheet.drawLine({
+      start: { x: page.margin, y },
+      end: { x: page.width - page.margin, y },
+      thickness: 0.7,
+    });
   }
-  y = MARGIN;
-  text('Document fictif, sans valeur.', MARGIN, regular, 9);
+  return Buffer.from(await pdf.save());
+}
 
-  const bytes = Buffer.from(await pdf.save());
-  return embedData ? Buffer.concat([bytes, Buffer.from(encodeDemoData(data))]) : bytes;
+/**
+ * Crée un document de démonstration.
+ *
+ * Les données sont jointes au fichier pour que le faux client les retrouve. À ne jamais utiliser pour
+ * le jeu d'évaluation : le modèle réel pourrait les lire.
+ *
+ * @param data données à imprimer, entièrement inventées
+ * @returns le PDF
+ */
+export async function renderDemoPdf(data: DocumentData): Promise<Buffer> {
+  return Buffer.concat([await renderPdf(layOut(data, PLAIN_STYLE)), encodeDemoData(data)]);
 }

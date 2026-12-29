@@ -2,7 +2,7 @@
 
 Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
 
-> **État : en développement.** L'extraction, la revue humaine et l'interface fonctionnent. L'évaluation sur un jeu de référence et le suivi des coûts restent à faire.
+> **État : en développement.** L'extraction, la revue humaine et l'interface fonctionnent. Le jeu de référence et le script d'évaluation sont prêts, mais aucune évaluation réelle n'a encore été publiée. Le suivi des coûts reste à faire.
 
 ## Démarrer
 
@@ -27,15 +27,16 @@ La première construction télécharge les images et les dépendances, elle est 
 
 ## Commandes utiles
 
-| Besoin                                    | Commande                                        |
-| ----------------------------------------- | ----------------------------------------------- |
-| Arrêter                                   | `docker compose down`                           |
-| Tout remettre à zéro, données comprises   | `docker compose down -v`                        |
-| Lancer les tests                          | `docker compose run --rm api npm test`          |
-| Vérifier le style                         | `docker compose run --rm api npm run lint`      |
-| Vérifier les types                        | `docker compose run --rm api npm run typecheck` |
-| Parcours dans un navigateur (démo lancée) | `docker compose run --rm --build e2e`           |
-| Lancer les images de production           | `docker compose --profile prod up --build`      |
+| Besoin                                    | Commande                                             |
+| ----------------------------------------- | ---------------------------------------------------- |
+| Arrêter                                   | `docker compose down`                                |
+| Tout remettre à zéro, données comprises   | `docker compose down -v`                             |
+| Lancer les tests                          | `docker compose run --rm api npm test`               |
+| Vérifier le style                         | `docker compose run --rm api npm run lint`           |
+| Vérifier les types                        | `docker compose run --rm api npm run typecheck`      |
+| Parcours dans un navigateur (démo lancée) | `docker compose run --rm --build e2e`                |
+| Essayer le script d'évaluation, sans clé  | `docker compose run --rm api npm run eval -- --mock` |
+| Lancer les images de production           | `docker compose --profile prod up --build`           |
 
 Arrête la démo avec `docker compose down` avant de lancer la production : les deux utilisent les mêmes ports.
 
@@ -95,6 +96,7 @@ curl http://localhost:3000/reviews/queue
 
 - Le nom du réviseur est déclaré, pas vérifié : il n'y a pas de comptes utilisateurs.
 - L'API n'a pas encore d'authentification. Les ports ne sont ouverts que sur ta machine (`127.0.0.1`).
+- La précision du modèle n'est pas mesurée : aucun rapport d'évaluation réel n'est publié.
 - Données synthétiques seulement : aucun vrai document personnel ne doit entrer dans ce dépôt.
 
 ## Licence

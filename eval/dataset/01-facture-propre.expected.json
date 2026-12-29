@@ -1,0 +1,32 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Entrepôt Factice & Fils",
+      "numero": "FA77369",
+      "date": "2026-03-08",
+      "devise": "EUR",
+      "lignes": [
+        {
+          "description": "Classeur à levier",
+          "quantite": 10,
+          "prixUnitaire": 109.76
+        },
+        {
+          "description": "Lampe de bureau",
+          "quantite": 7,
+          "prixUnitaire": 140.64
+        },
+        {
+          "description": "Affiche couleur",
+          "quantite": 1,
+          "prixUnitaire": 84.53
+        }
+      ],
+      "sousTotal": 2166.61,
+      "taxes": 433.32,
+      "total": 2599.93
+    }
+  }
+}

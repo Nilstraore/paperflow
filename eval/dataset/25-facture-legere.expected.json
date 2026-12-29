@@ -1,0 +1,22 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Entrepôt Factice & Fils",
+      "numero": "F-71510",
+      "date": "2026-11-18",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Chaise pliante",
+          "quantite": 7,
+          "prixUnitaire": 201.96
+        }
+      ],
+      "sousTotal": 1413.72,
+      "taxes": 211.71,
+      "total": 1625.43
+    }
+  }
+}

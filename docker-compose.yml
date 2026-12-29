@@ -25,6 +25,8 @@ x-source-volumes: &source-volumes
   - ./apps/web/src:/app/apps/web/src:ro
   - ./packages/shared/src:/app/packages/shared/src:ro
   - ./apps/api/test:/app/apps/api/test:ro
+  # Les rapports d'évaluation sont écrits ici.
+  - ./eval:/app/eval
 
 x-needs-database: &needs-database
   db:

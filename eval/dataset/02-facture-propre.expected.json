@@ -1,0 +1,22 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Papeterie Exemple",
+      "numero": "2026/39110",
+      "date": "2026-10-25",
+      "devise": "USD",
+      "lignes": [
+        {
+          "description": "Desk lamp",
+          "quantite": 1,
+          "prixUnitaire": 125.26
+        }
+      ],
+      "sousTotal": 125.26,
+      "taxes": 10.02,
+      "total": 135.28
+    }
+  }
+}

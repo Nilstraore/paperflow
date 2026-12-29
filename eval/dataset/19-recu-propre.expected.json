@@ -1,0 +1,13 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Épicerie du Prototype",
+      "date": "2025-05-28",
+      "devise": "CAD",
+      "total": 11.15,
+      "moyenPaiement": "Visa"
+    }
+  }
+}

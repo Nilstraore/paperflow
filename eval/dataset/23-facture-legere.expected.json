@@ -1,0 +1,42 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Imprimerie Imaginaire",
+      "numero": "FA41917",
+      "date": "2026-08-31",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Lampe de bureau",
+          "quantite": 24,
+          "prixUnitaire": 39.96
+        },
+        {
+          "description": "Ramette de papier",
+          "quantite": 24,
+          "prixUnitaire": 170.23
+        },
+        {
+          "description": "Classeur à levier",
+          "quantite": 21,
+          "prixUnitaire": 140.98
+        },
+        {
+          "description": "Chaise pliante",
+          "quantite": 9,
+          "prixUnitaire": 3.82
+        },
+        {
+          "description": "Boîte de vis 4 mm",
+          "quantite": 11,
+          "prixUnitaire": 69.7
+        }
+      ],
+      "sousTotal": 8806.22,
+      "taxes": 1318.73,
+      "total": 10124.95
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "categorie": "forte",
+  "particularite": "Le bas du document est coupé : les totaux sont absents.",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Studio Hypothèse inc.",
+      "numero": "2026/16966",
+      "date": "2026-09-27",
+      "devise": "EUR",
+      "lignes": [
+        {
+          "description": "Lampe de bureau",
+          "quantite": 6,
+          "prixUnitaire": 95.29
+        }
+      ],
+      "sousTotal": null,
+      "taxes": null,
+      "total": null
+    }
+  }
+}

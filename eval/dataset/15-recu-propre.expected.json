@@ -1,0 +1,13 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Boulangerie Exemple",
+      "date": "2025-07-20",
+      "devise": "EUR",
+      "total": 36.77,
+      "moyenPaiement": "Comptant"
+    }
+  }
+}
