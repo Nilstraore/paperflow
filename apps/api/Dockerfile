@@ -5,7 +5,8 @@
 # --- Développement : tout le dépôt, avec les outils (tests, lint, Prisma) ---
 FROM node:24-alpine AS dev
 WORKDIR /app
-RUN chown node:node /app
+# Un volume vide reprend le propriétaire de ce dossier : l'utilisateur node peut donc y écrire.
+RUN mkdir -p /data/uploads && chown node:node /app /data/uploads
 USER node
 # Les manifestes d'abord : `npm ci` n'est rejoué que si une dépendance change.
 COPY --chown=node:node package.json package-lock.json ./
@@ -38,5 +39,6 @@ WORKDIR /app
 COPY --from=prod-deps /app ./
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/api/dist apps/api/dist
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 CMD ["node", "apps/api/dist/src/main.js"]
