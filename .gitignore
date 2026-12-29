@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Secrets : seul .env.example est versionné.
+.env
+.env.*
+!.env.example
+
+# Documents téléversés en local
+uploads/
