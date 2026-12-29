@@ -1,0 +1,46 @@
+{
+  "name": "paperflow",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Traitement de documents par IA : extraction, validation, revue humaine et traçabilité.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "setup": "npm run build -w @paperflow/shared && npm run generate -w @paperflow/api",
+    "build": "npm run setup && npm run build -w @paperflow/api -w @paperflow/web",
+    "format": "prettier --write .",
+    "prelint": "npm run setup",
+    "lint": "eslint . && prettier --check .",
+    "pretypecheck": "npm run setup",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
+    "pretest": "npm run setup",
+    "test": "vitest run",
+    "generate-docs": "npm run setup && npm run generate-docs -w @paperflow/api",
+    "eval": "npm run eval -w @paperflow/api --",
+    "eval:compare": "npm run eval:compare -w @paperflow/api --",
+    "purge": "npm run purge -w @paperflow/api --"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "mysql2": "^3.27.0",
+    "effect": "^3.22.6"
+  }
+}

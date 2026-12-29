@@ -1,0 +1,206 @@
+# Démonstration et développement : docker compose up --build
+# Images de production :           docker compose --profile prod up --build
+name: paperflow
+
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql://${POSTGRES_USER:-paperflow}:${POSTGRES_PASSWORD:-paperflow}@db:5432/${POSTGRES_DB:-paperflow}
+  LLM_MODE: ${LLM_MODE:-mock}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-6}
+  CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
+  PROMPT_VERSION: ${PROMPT_VERSION:-v1}
+  MAX_EXTRACTION_ATTEMPTS: ${MAX_EXTRACTION_ATTEMPTS:-2}
+  MAX_JOB_ATTEMPTS: ${MAX_JOB_ATTEMPTS:-3}
+  JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-60}
+  DAILY_COST_LIMIT_USD: ${DAILY_COST_LIMIT_USD:-5}
+  API_TOKEN: ${API_TOKEN:-}
+  UPLOADS_PER_MINUTE: ${UPLOADS_PER_MINUTE:-30}
+  RETENTION_DAYS: ${RETENTION_DAYS:-90}
+  EVAL_REPORTS_DIR: /app/eval/reports
+  AMOUNT_TOLERANCE: ${AMOUNT_TOLERANCE:-0.01}
+  REVIEW_CONFIDENCE: ${REVIEW_CONFIDENCE:-faible}
+  BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-America/Toronto}
+  UPLOAD_DIR: /data/uploads
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+
+# Fichiers téléversés, et code source monté en lecture seule : une modification relance le service concerné.
+x-source-volumes: &source-volumes
+  - uploads:/data/uploads
+  - ./apps/api/src:/app/apps/api/src:ro
+  - ./apps/web/src:/app/apps/web/src:ro
+  - ./packages/shared/src:/app/packages/shared/src:ro
+  - ./apps/api/test:/app/apps/api/test:ro
+  # Les rapports d'évaluation sont écrits ici.
+  - ./eval:/app/eval
+
+x-needs-database: &needs-database
+  db:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+
+x-api: &api
+  init: true
+  environment: *app-environment
+  depends_on: *needs-database
+  ports:
+    - '127.0.0.1:${API_PORT:-3000}:3000'
+  healthcheck:
+    test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/health']
+    interval: 5s
+    timeout: 5s
+    retries: 5
+    start_period: 60s
+
+x-worker: &worker
+  init: true
+  # Laisse finir le document en cours. Au-delà, un autre worker le reprendra.
+  stop_grace_period: 30s
+  environment: *app-environment
+  depends_on: *needs-database
+  healthcheck:
+    # Le worker met ce fichier à jour toutes les 5 secondes tant que la base répond.
+    test: ['CMD-SHELL', 'test $$(( $$(date +%s) - $$(stat -c %Y /tmp/worker-heartbeat) )) -lt 20']
+    interval: 5s
+    timeout: 5s
+    retries: 5
+    start_period: 60s
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paperflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paperflow}
+      POSTGRES_DB: ${POSTGRES_DB:-paperflow}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h force une connexion réseau : elle échoue tant que l'initialisation n'est pas terminée.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applique les migrations, crée les documents de démonstration si la base est vide, puis s'arrête.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    working_dir: /app/apps/api
+    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/src/seed.js']
+    environment: *app-environment
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # --- Démonstration et développement ---
+  api:
+    <<: *api
+    profiles: [dev]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+    volumes: *source-volumes
+
+  worker:
+    <<: *worker
+    profiles: [dev]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+    command: ['npm', 'run', 'start:worker:dev', '-w', '@paperflow/api']
+    volumes: *source-volumes
+
+  web:
+    profiles: [dev]
+    init: true
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: dev
+    environment:
+      API_PROXY_TARGET: http://api:3000
+    volumes:
+      - ./apps/web/src:/app/apps/web/src:ro
+      - ./packages/shared/src:/app/packages/shared/src:ro
+    ports:
+      - '127.0.0.1:${WEB_PORT:-5173}:5173'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:5173/']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Parcours dans un vrai navigateur : docker compose run --rm --build e2e
+  e2e:
+    profiles: [e2e]
+    build:
+      context: .
+      dockerfile: e2e/Dockerfile
+    # Partage le réseau de `web` : le navigateur ouvre http://localhost:5173, comme une personne.
+    network_mode: service:web
+    depends_on:
+      web:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+
+  # --- Production ---
+  api-prod:
+    <<: *api
+    profiles: [prod]
+    volumes:
+      - uploads:/data/uploads
+      - ./eval/reports:/app/eval/reports:ro
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: prod
+    networks:
+      default:
+        # Nginx appelle l'API sous le même nom qu'en développement.
+        aliases: [api]
+
+  worker-prod:
+    <<: *worker
+    profiles: [prod]
+    volumes:
+      - uploads:/data/uploads
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: prod
+    command: ['node', 'apps/api/dist/src/worker.js']
+
+  web-prod:
+    profiles: [prod]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: prod
+    ports:
+      - '127.0.0.1:${WEB_PORT:-5173}:8080'
+    depends_on:
+      api-prod:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db-data:
+  uploads:

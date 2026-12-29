@@ -1,0 +1,13 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Boulangerie Exemple",
+      "date": "2026-05-16",
+      "devise": "CAD",
+      "total": 49.7,
+      "moyenPaiement": "Interac"
+    }
+  }
+}

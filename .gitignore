@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+generated/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Secrets : seul .env.example est versionné.
+.env
+.env.*
+!.env.example
+
+# Documents téléversés en local
+uploads/
+
+# Rapports du faux client : ils ne mesurent rien.
+eval/reports/simules/

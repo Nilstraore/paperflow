@@ -57,7 +57,7 @@ Scénarios principaux :
 | Couche | Choix | Raison |
 |---|---|---|
 | Langage | **TypeScript** (mode strict) partout | Aligné avec l'écosystème visé |
-| Back-end | **Node.js 22 + NestJS** | Modules, injection de dépendances, validation, tests |
+| Back-end | **Node.js 24 + NestJS** | Modules, injection de dépendances, validation, tests |
 | Base de données | **PostgreSQL 16** | Fiable, JSONB pour stocker les extractions |
 | ORM | **Prisma** (migrations versionnées) | Typage de bout en bout |
 | Front-end | **React + Vite + TypeScript**, TanStack Query | Déjà maîtrisé ; on se concentre sur le back-end |

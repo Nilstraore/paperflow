@@ -1,0 +1,116 @@
+// Modèle de données de la section 5 de SPEC.md.
+// L'adresse de la base se trouve dans prisma.config.ts, pas ici.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  // Node exige l'extension du fichier compilé dans les imports ES.
+  importFileExtension = "js"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  NEEDS_REVIEW
+  VALIDATED
+  REJECTED
+  FAILED
+}
+
+model Document {
+  id          String         @id @default(uuid())
+  /// Nom d'origine, affiché dans l'interface. Jamais utilisé comme chemin ni journalisé.
+  filename    String
+  mimeType    String
+  sizeBytes   Int
+  /// Empreinte du contenu : un même fichier n'est enregistré qu'une fois.
+  sha256      String         @unique
+  /// Nom généré (UUID) dans le dossier de stockage.
+  storagePath String
+  status      DocumentStatus @default(UPLOADED)
+  createdAt   DateTime       @default(now())
+  extractions Extraction[]
+  reviews     Review[]
+  events      AuditEvent[]
+  jobs        Job[]
+
+  @@index([status])
+}
+
+model Extraction {
+  id            String   @id @default(uuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  attempt       Int
+  model         String
+  promptVersion String
+  rawOutput     Json
+  parsed        Json?
+  valid         Boolean
+  errors        Json?
+  inputTokens   Int
+  outputTokens  Int
+  costUsd       Decimal  @db.Decimal(10, 6)
+  latencyMs     Int
+  createdAt     DateTime @default(now())
+
+  @@index([documentId])
+  @@index([createdAt])
+}
+
+model Review {
+  id            String   @id @default(uuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reviewer      String
+  /// VALIDATED ou REJECTED
+  decision      String
+  correctedJson Json?
+  comment       String?
+  createdAt     DateTime @default(now())
+
+  @@index([documentId])
+}
+
+model AuditEvent {
+  id         String    @id @default(uuid())
+  /// Vidé si le document est supprimé : la trace reste, sans le contenu.
+  documentId String?
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  action     String
+  actor      String
+  meta       Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([documentId])
+  @@index([action, createdAt])
+}
+
+model Job {
+  id         String    @id @default(uuid())
+  documentId String
+  document   Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// PENDING, RUNNING, DONE ou FAILED
+  state      String    @default("PENDING")
+  /// Nombre de prises en charge. Sert aussi de jeton : un worker dépassé ne peut plus conclure.
+  attempts   Int       @default(0)
+  lockedAt   DateTime?
+  /// Pas avant cette heure : c'est le délai croissant entre deux tentatives.
+  runAfter   DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+
+  @@index([state])
+  @@index([documentId])
+}
+
+/// Prix par million de jetons, modifiable sans redéployer.
+model PricingConfig {
+  model         String  @id
+  inputPerMTok  Decimal @db.Decimal(10, 4)
+  outputPerMTok Decimal @db.Decimal(10, 4)
+}

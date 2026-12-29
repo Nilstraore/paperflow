@@ -1,0 +1,27 @@
+{
+  "categorie": "forte",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Studio Hypothèse inc.",
+      "numero": "F-8312",
+      "date": "2026-07-09",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Boîte de vis 4 mm",
+          "quantite": 22,
+          "prixUnitaire": 18.61
+        },
+        {
+          "description": "Heure de consultation",
+          "quantite": 13,
+          "prixUnitaire": 174.21
+        }
+      ],
+      "sousTotal": 2674.15,
+      "taxes": 400.46,
+      "total": 3074.61
+    }
+  }
+}

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+# Une nouvelle version d'une branche annule la vérification de la précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Mêmes images et mêmes commandes qu'en local : rien n'est installé sur la machine de CI.
+  demo:
+    name: Lint, types, tests et démarrage (démo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker compose run --rm --no-deps api npm run lint
+      - run: docker compose run --rm --no-deps api npm run typecheck
+      - run: docker compose run --rm api npm test
+      - run: docker compose up --detach --wait --wait-timeout 180
+      - run: docker compose ps --all
+      - run: curl --fail --silent --show-error http://localhost:5173/api/health
+      - run: docker compose run --rm --build e2e
+      - if: failure()
+        run: docker compose logs
+
+  production:
+    name: Images et démarrage (production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose --profile prod build
+      - run: docker compose --profile prod up --detach --wait --wait-timeout 180
+      - run: docker compose --profile prod ps --all
+      - run: curl --fail --silent --show-error http://localhost:5173/api/health
+      - if: failure()
+        run: docker compose --profile prod logs
+
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Tout l'historique : un secret supprimé reste lisible dans un ancien commit.
+          fetch-depth: 0
+      - run: docker run --rm --volume "$PWD:/depot:ro" zricethezav/gitleaks:v8.30.0 git /depot --redact --no-banner

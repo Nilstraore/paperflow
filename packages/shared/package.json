@@ -1,0 +1,24 @@
+{
+  "name": "@paperflow/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Schémas zod et types partagés entre l'API et l'interface.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

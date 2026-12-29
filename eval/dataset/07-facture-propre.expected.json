@@ -1,0 +1,22 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Atelier Fictif",
+      "numero": "INV-94454",
+      "date": "2025-09-16",
+      "devise": "USD",
+      "lignes": [
+        {
+          "description": "Paper ream",
+          "quantite": 14,
+          "prixUnitaire": 148.33
+        }
+      ],
+      "sousTotal": 2076.62,
+      "taxes": 166.13,
+      "total": 2242.75
+    }
+  }
+}

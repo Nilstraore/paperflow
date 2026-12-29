@@ -1,0 +1,43 @@
+{
+  "categorie": "forte",
+  "particularite": "Le bas du document est coupé : les totaux sont absents.",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Coopérative du Prototype",
+      "numero": "F-80783",
+      "date": "2026-06-02",
+      "devise": "USD",
+      "lignes": [
+        {
+          "description": "Box of 4 mm screws",
+          "quantite": 14,
+          "prixUnitaire": 42.21
+        },
+        {
+          "description": "Lever arch file",
+          "quantite": 4,
+          "prixUnitaire": 17.17
+        },
+        {
+          "description": "Office cleaning",
+          "quantite": 18,
+          "prixUnitaire": 77.5
+        },
+        {
+          "description": "Colour poster",
+          "quantite": 1,
+          "prixUnitaire": 77.38
+        },
+        {
+          "description": "Folding chair",
+          "quantite": 22,
+          "prixUnitaire": 83.26
+        }
+      ],
+      "sousTotal": null,
+      "taxes": null,
+      "total": null
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Dépanneur Fictif",
+      "date": "2025-01-31",
+      "devise": "CAD",
+      "total": 177.31,
+      "moyenPaiement": "Interac"
+    }
+  }
+}

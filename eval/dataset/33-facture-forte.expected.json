@@ -1,0 +1,22 @@
+{
+  "categorie": "forte",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Coopérative du Prototype",
+      "numero": "FA29005",
+      "date": "2026-03-07",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Lampe de bureau",
+          "quantite": 12,
+          "prixUnitaire": 49.97
+        }
+      ],
+      "sousTotal": 599.64,
+      "taxes": 89.79,
+      "total": 689.43
+    }
+  }
+}

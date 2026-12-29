@@ -1,0 +1,13 @@
+{
+  "categorie": "propre",
+  "attendu": {
+    "type": "recu",
+    "champs": {
+      "fournisseur": "Boulangerie Exemple",
+      "date": "2026-03-12",
+      "devise": "EUR",
+      "total": 17.91,
+      "moyenPaiement": "Interac"
+    }
+  }
+}

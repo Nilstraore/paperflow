@@ -1,0 +1,141 @@
+# Paperflow
+
+Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
+
+> **État : version 1, sans mesure de qualité.** Tout le parcours fonctionne en mode démo. La précision du modèle n'est pas encore connue : aucune évaluation avec la vraie API n'a été publiée.
+
+![Vérification d'une facture dont le total est faux : le document à gauche, les champs lus à droite](docs/images/verification.png)
+
+_Tous les documents montrés sont inventés._
+
+## Démarrer
+
+Il faut seulement [Docker](https://docs.docker.com/get-started/get-docker/). Aucune clé API n'est nécessaire.
+
+```bash
+git clone https://github.com/Nilstraore/paperflow.git
+cd paperflow
+cp .env.example .env
+docker compose up --build
+```
+
+La première construction télécharge les images et les dépendances, elle est donc plus longue que les suivantes.
+
+## Comment vérifier que ça marche
+
+1. <http://localhost:5173> affiche six documents fictifs et le bandeau « Mode démo : données simulées ».
+2. Dépose un PDF : il passe de « En attente » à « Validé » en quelques secondes.
+3. L'onglet « À vérifier » liste les documents douteux. Ouvre-en un, corrige le champ annoté en rouge, puis valide.
+4. « Tableau de bord » affiche la dépense simulée, le plafond et les documents par état.
+5. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
+6. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
+
+<details>
+<summary>Voir les autres écrans</summary>
+
+![Liste des documents](docs/images/documents.png)
+
+![Tableau de bord](docs/images/tableau-de-bord.png)
+
+</details>
+
+## Commandes utiles
+
+| Besoin                                    | Commande                                             |
+| ----------------------------------------- | ---------------------------------------------------- |
+| Arrêter                                   | `docker compose down`                                |
+| Tout remettre à zéro, données comprises   | `docker compose down -v`                             |
+| Lancer les tests                          | `docker compose run --rm api npm test`               |
+| Vérifier le style                         | `docker compose run --rm api npm run lint`           |
+| Vérifier les types                        | `docker compose run --rm api npm run typecheck`      |
+| Parcours dans un navigateur (démo lancée) | `docker compose run --rm --build e2e`                |
+| Essayer le script d'évaluation, sans clé  | `docker compose run --rm api npm run eval -- --mock` |
+| Compter les documents à supprimer         | `docker compose run --rm api npm run purge`          |
+| Lancer les images de production           | `docker compose --profile prod up --build`           |
+
+Arrête la démo avec `docker compose down` avant de lancer la production : les deux utilisent les mêmes ports.
+
+En démo, une modification dans `apps/api/src` ou `apps/web/src` est prise en compte sans redémarrage. Après une modification de `packages/shared`, d'une dépendance ou du schéma Prisma, relance `docker compose up --build`.
+
+## Mode démo et mode réel
+
+Par défaut (`LLM_MODE=mock`), l'application est en mode démo, gratuit et sans clé. Le mode réel se choisit dans `.env` avec `LLM_MODE=anthropic` et une clé dans `ANTHROPIC_API_KEY`. Si la clé est vide, l'application reste en mode démo et l'écrit dans les journaux.
+
+**Le mode réel consomme des crédits à chaque document**, jusqu'à deux appels par document si le premier est refusé. Ton document est alors envoyé à l'API Claude.
+
+En mode démo, le contenu du fichier n'est pas lu : les données sont inventées. Un mot dans le nom du fichier choisit le cas à montrer.
+
+| Nom contenant | Résultat                                                 |
+| ------------- | -------------------------------------------------------- |
+| `recu`        | Un reçu au lieu d'une facture                            |
+| `essai`       | Premier essai refusé, second accepté                     |
+| `flou`        | Deux essais refusés, envoi en revue                      |
+| `illisible`   | Un champ absent, envoi en revue                          |
+| `incoherent`  | Total qui ne correspond pas aux montants, envoi en revue |
+| `incertain`   | Total lu avec une confiance faible, envoi en revue       |
+| `futur`       | Date dans le futur, envoi en revue                       |
+| `panne`       | API en panne : trois tentatives espacées, puis échec     |
+| autre         | Facture validée                                          |
+
+Au premier démarrage, six documents fictifs sont créés : validés, en revue et rejeté. Ils ne sont pas ajoutés en mode réel, ni si la base contient déjà un document. En démo, ces fichiers contiennent leurs propres données, que le faux client retrouve.
+
+Pour essayer sans interface :
+
+```bash
+curl -F file=@facture.pdf http://localhost:3000/documents
+curl http://localhost:3000/documents
+curl http://localhost:3000/reviews/queue
+```
+
+## Sécurité et coûts
+
+Ces réglages sont dans `.env`.
+
+| Réglage                | Effet                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `API_TOKEN`            | Protège l'API. Vide par défaut. L'interface demande alors le jeton                                |
+| `DAILY_COST_LIMIT_USD` | Au-delà, les documents attendent le lendemain. Il peut être dépassé du prix des lectures en cours |
+| `UPLOADS_PER_MINUTE`   | Limite les envois par adresse                                                                     |
+| `RETENTION_DAYS`       | Âge à partir duquel `npm run purge -- --confirm` supprime les documents                           |
+
+**Choisis un jeton avant d'ouvrir l'application à d'autres personnes**, et place-la derrière un serveur HTTPS. Sans HTTPS, le jeton circule en clair.
+
+```bash
+openssl rand -hex 32
+```
+
+## Dépannage
+
+- **« port is already allocated »** : un autre programme utilise le port. Change `WEB_PORT`, `API_PORT` ou `DB_PORT` dans `.env`.
+- **Seuls `db` et `migrate` démarrent** : le fichier `.env` manque. Lance `cp .env.example .env`.
+- **« Base de données : Injoignable »** : regarde `docker compose logs db`. Si tu as changé le mot de passe après le premier démarrage, l'ancien est resté dans le volume : `docker compose down -v` le supprime, avec toutes les données.
+- **Droits refusés sur un volume** : les conteneurs n'utilisent pas le compte root. `docker compose down -v` recrée les volumes avec les bons droits, et supprime les données.
+- **Le rechargement à chaud ne réagit pas sous Windows** : place le dépôt dans le système de fichiers de WSL 2, pas sous `C:\`.
+
+## Structure
+
+| Dossier           | Contenu                                                  |
+| ----------------- | -------------------------------------------------------- |
+| `apps/api`        | API NestJS et worker                                     |
+| `apps/web`        | Interface React                                          |
+| `e2e`             | Parcours Playwright                                      |
+| `packages/shared` | Schémas zod et types partagés entre l'API et l'interface |
+
+- [SPEC.md](SPEC.md) : ce qui est construit, et pourquoi.
+- [docs/architecture.md](docs/architecture.md) : les services, le parcours d'un document et les décisions.
+- [docs/confidentialite.md](docs/confidentialite.md) : ce qui est envoyé, gardé et supprimé.
+- [docs/evaluation.md](docs/evaluation.md) : ce qui est mesuré, comment, et les résultats.
+- [CLAUDE.md](CLAUDE.md) : règles de travail de l'assistant de développement.
+
+## Limites connues
+
+- Données synthétiques seulement : la précision sur de vrais documents n'est pas démontrée.
+- Le mode démo montre le parcours, pas la précision du modèle. Celle-ci se mesure avec `npm run eval` et une clé API.
+- Un seul jeton pour tout le monde, sans comptes. Le nom du réviseur est déclaré, pas vérifié.
+- Les fichiers sont sur le disque local, sans chiffrement.
+- Deux types de documents seulement : factures et reçus.
+- La montée en charge n'a pas été testée.
+
+## Licence
+
+[MIT](LICENSE)

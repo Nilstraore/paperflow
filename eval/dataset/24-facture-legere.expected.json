@@ -1,0 +1,42 @@
+{
+  "categorie": "legere",
+  "attendu": {
+    "type": "facture",
+    "champs": {
+      "fournisseur": "Quincaillerie Modèle",
+      "numero": "65541",
+      "date": "2025-07-08",
+      "devise": "CAD",
+      "lignes": [
+        {
+          "description": "Ramette de papier",
+          "quantite": 13,
+          "prixUnitaire": 175.01
+        },
+        {
+          "description": "Lampe de bureau",
+          "quantite": 8,
+          "prixUnitaire": 125.92
+        },
+        {
+          "description": "Nettoyage des locaux",
+          "quantite": 1,
+          "prixUnitaire": 216.26
+        },
+        {
+          "description": "Chaise pliante",
+          "quantite": 12,
+          "prixUnitaire": 178.06
+        },
+        {
+          "description": "Affiche couleur",
+          "quantite": 13,
+          "prixUnitaire": 206.21
+        }
+      ],
+      "sousTotal": 8316.2,
+      "taxes": 1245.35,
+      "total": 9561.55
+    }
+  }
+}
