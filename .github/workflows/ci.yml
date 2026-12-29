@@ -25,7 +25,7 @@ jobs:
       - run: docker compose build
       - run: docker compose run --rm --no-deps api npm run lint
       - run: docker compose run --rm --no-deps api npm run typecheck
-      - run: docker compose run --rm --no-deps api npm test
+      - run: docker compose run --rm api npm test
       - run: docker compose up --detach --wait --wait-timeout 180
       - run: docker compose ps --all
       - run: curl --fail --silent --show-error http://localhost:5173/api/health

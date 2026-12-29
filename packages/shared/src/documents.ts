@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+/** États possibles d'un document (section 4.1 de SPEC.md). */
+export const DocumentStatusSchema = z.enum([
+  'UPLOADED',
+  'PROCESSING',
+  'NEEDS_REVIEW',
+  'VALIDATED',
+  'REJECTED',
+  'FAILED',
+]);
+export type DocumentStatus = z.infer<typeof DocumentStatusSchema>;
+
+/** Ce que l'API montre d'un document dans une liste. */
+export const DocumentSummarySchema = z.object({
+  id: z.uuid(),
+  filename: z.string(),
+  mimeType: z.string(),
+  sizeBytes: z.number().int(),
+  status: DocumentStatusSchema,
+  createdAt: z.iso.datetime(),
+});
+export type DocumentSummary = z.infer<typeof DocumentSummarySchema>;
+
+/** Page de documents renvoyée par `GET /documents`. */
+export const DocumentPageSchema = z.object({
+  items: z.array(DocumentSummarySchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+});
+export type DocumentPage = z.infer<typeof DocumentPageSchema>;
+
+/** Paramètres de `GET /documents`. Ils arrivent en texte dans l'adresse, d'où la conversion. */
+export const DocumentQuerySchema = z.object({
+  status: DocumentStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type DocumentQuery = z.infer<typeof DocumentQuerySchema>;
+
+/** Réponse de `POST /documents`. `duplicate` signale un fichier déjà connu, non retraité. */
+export const UploadResponseSchema = z.object({
+  id: z.uuid(),
+  status: DocumentStatusSchema,
+  duplicate: z.boolean(),
+});
+export type UploadResponse = z.infer<typeof UploadResponseSchema>;
+
+/** Forme commune à toutes les erreurs de l'API. */
+export const ApiErrorSchema = z.object({
+  statusCode: z.number().int(),
+  code: z.string(),
+  message: z.string(),
+  details: z.array(z.string()).optional(),
+});
+export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;

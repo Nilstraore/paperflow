@@ -6,12 +6,16 @@ x-app-environment: &app-environment
   DATABASE_URL: postgresql://${POSTGRES_USER:-paperflow}:${POSTGRES_PASSWORD:-paperflow}@db:5432/${POSTGRES_DB:-paperflow}
   LLM_MODE: ${LLM_MODE:-mock}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  UPLOAD_DIR: /data/uploads
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
 
-# Le code source est monté en lecture seule : une modification relance le service concerné.
+# Fichiers téléversés, et code source monté en lecture seule : une modification relance le service concerné.
 x-source-volumes: &source-volumes
+  - uploads:/data/uploads
   - ./apps/api/src:/app/apps/api/src:ro
   - ./apps/web/src:/app/apps/web/src:ro
   - ./packages/shared/src:/app/packages/shared/src:ro
+  - ./apps/api/test:/app/apps/api/test:ro
 
 x-needs-database: &needs-database
   db:
@@ -62,7 +66,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Applique les migrations puis s'arrête. Les données de démonstration arrivent au jalon J1.
+  # Applique les migrations puis s'arrête. Les données de démonstration arrivent au jalon J5.
   migrate:
     build:
       context: .
@@ -104,7 +108,9 @@ services:
       target: dev
     environment:
       API_PROXY_TARGET: http://api:3000
-    volumes: *source-volumes
+    volumes:
+      - ./apps/web/src:/app/apps/web/src:ro
+      - ./packages/shared/src:/app/packages/shared/src:ro
     ports:
       - '127.0.0.1:${WEB_PORT:-5173}:5173'
     depends_on:
@@ -121,6 +127,8 @@ services:
   api-prod:
     <<: *api
     profiles: [prod]
+    volumes:
+      - uploads:/data/uploads
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -133,6 +141,8 @@ services:
   worker-prod:
     <<: *worker
     profiles: [prod]
+    volumes:
+      - uploads:/data/uploads
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -158,3 +168,4 @@ services:
 
 volumes:
   db-data:
+  uploads:

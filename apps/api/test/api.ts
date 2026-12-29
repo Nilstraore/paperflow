@@ -1,0 +1,47 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { mkdtemp, rm } from 'node:fs/promises';
+import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { AppModule } from '../src/app.module.js';
+import { APP_CONFIG, loadConfig } from '../src/config/app-config.js';
+import { PrismaService } from '../src/database/prisma.service.js';
+import { createTestDatabase } from './database.js';
+
+/** API complète, avec sa propre base et son propre dossier de stockage. */
+export interface TestApi {
+  readonly app: INestApplication<Server>;
+  readonly server: Server;
+  readonly prisma: PrismaService;
+  readonly uploadDir: string;
+  stop(): Promise<void>;
+}
+
+/**
+ * Démarre l'API pour un fichier de tests.
+ *
+ * @param env variables d'environnement à ajouter ou à remplacer
+ */
+export async function startTestApi(env: Record<string, string> = {}): Promise<TestApi> {
+  const database = await createTestDatabase();
+  const uploadDir = await mkdtemp(join(tmpdir(), 'paperflow-uploads-'));
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(APP_CONFIG)
+    .useValue(loadConfig({ DATABASE_URL: database.url, UPLOAD_DIR: uploadDir, ...env }))
+    .compile();
+  const app = module.createNestApplication<INestApplication<Server>>({ logger: false });
+  await app.init();
+
+  return {
+    app,
+    server: app.getHttpServer(),
+    prisma: app.get(PrismaService),
+    uploadDir,
+    stop: async () => {
+      await app.close();
+      await database.drop();
+      await rm(uploadDir, { recursive: true, force: true });
+    },
+  };
+}
