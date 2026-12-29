@@ -15,6 +15,8 @@ export interface EvaluationInput {
   /** Aucun nouveau document n'est lu une fois ce coût atteint. */
   readonly maxCostUsd: number;
   readonly concurrency: number;
+  /** Modifie l'image avant de l'envoyer au modèle. */
+  readonly prepare?: (item: DatasetItem) => Promise<DatasetItem>;
   readonly onProgress?: (result: DocumentResult) => void;
 }
 
@@ -43,7 +45,7 @@ export async function evaluate(input: EvaluationInput): Promise<EvaluationOutput
       if (!item) {
         return;
       }
-      const result = await read(item, input);
+      const result = await read((await input.prepare?.(item)) ?? item, input);
       spent += result.costUsd;
       results.set(item.name, result);
       onProgress?.(result);

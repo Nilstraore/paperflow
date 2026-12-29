@@ -54,6 +54,7 @@ const CONFIG: EvaluationConfig = {
   model: 'modele-test',
   effort: 'medium',
   promptVersion: 'v1',
+  preprocessed: false,
   maxAttempts: 2,
   threshold: 'faible',
   amountTolerance: 0.01,

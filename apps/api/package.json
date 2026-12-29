@@ -12,7 +12,8 @@
     "start:worker:dev": "nest start --watch --entryFile src/worker",
     "typecheck": "tsc --noEmit",
     "generate-docs": "nest build && node dist/src/evaluation/generate-dataset.js",
-    "eval": "nest build && node dist/src/evaluation/cli.js"
+    "eval": "nest build && node dist/src/evaluation/cli.js",
+    "eval:compare": "nest build && node dist/src/evaluation/compare-cli.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
