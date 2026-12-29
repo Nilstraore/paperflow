@@ -23,13 +23,14 @@ describe('Contrat d’exemple', () => {
       content: Buffer.concat([await renderContract(), encodeDemoData(CONTRACT)]),
       mimeType: 'application/pdf',
       filename: 'contrat.pdf',
-      prompt: PROMPTS.v3,
+      prompt: PROMPTS.v4,
       maxAttempts: 1,
       onAttempt: () => Promise.resolve(),
     });
 
     expect(extraction).toMatchObject({
       champs: { sousTotal: null, taxes: 52.71 },
+      infos: { clientNom: 'Camille Exemple', echeance: '2026-02-15' },
       confiance: { sousTotal: 'absente', taxes: 'haute' },
     });
   });

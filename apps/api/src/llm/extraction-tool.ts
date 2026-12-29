@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { ExtractionSchema } from '@paperflow/shared';
+import { FullInfosSchema, ReadingSchema } from '@paperflow/shared';
 import { z } from 'zod';
 
 /** Contraintes que le mode strict n'accepte pas. zod les vérifie ensuite sur la réponse. */
@@ -32,19 +32,28 @@ function toStrictSchema(node: unknown): unknown {
   );
 }
 
+const READING = { extraction: ReadingSchema };
+
 /**
  * Outil que le modèle doit appeler pour rendre son résultat.
  *
  * Son schéma est déduit du schéma zod : les deux ne peuvent pas diverger. Un outil exige un objet à
  * la racine, d'où l'enveloppe `extraction` autour du choix entre facture et reçu.
  */
-export const EXTRACTION_TOOL: Anthropic.Tool = {
-  name: 'enregistrer_extraction',
-  description:
-    'Enregistre les champs lus dans le document. À appeler une seule fois, avec tous les champs. ' +
-    'Un champ illisible ou absent vaut null.',
-  strict: true,
-  input_schema: toStrictSchema(
-    z.toJSONSchema(z.strictObject({ extraction: ExtractionSchema })),
-  ) as Anthropic.Tool.InputSchema,
-};
+export const EXTRACTION_TOOL: Anthropic.Tool = toolFor(z.strictObject(READING));
+
+/** Même outil, avec les coordonnées, l'échéance et la période. */
+export const DETAILED_EXTRACTION_TOOL: Anthropic.Tool = toolFor(
+  z.strictObject({ ...READING, infos: FullInfosSchema }),
+);
+
+function toolFor(schema: z.ZodType): Anthropic.Tool {
+  return {
+    name: 'enregistrer_extraction',
+    description:
+      'Enregistre les champs lus dans le document. À appeler une seule fois, avec tous les champs. ' +
+      'Un champ illisible ou absent vaut null.',
+    strict: true,
+    input_schema: toStrictSchema(z.toJSONSchema(schema)) as Anthropic.Tool.InputSchema,
+  };
+}

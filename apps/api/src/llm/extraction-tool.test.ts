@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXTRACTION_TOOL } from './extraction-tool.js';
+import { DETAILED_EXTRACTION_TOOL, EXTRACTION_TOOL } from './extraction-tool.js';
 
 /** Rassemble tous les noms de clés d'un schéma JSON. */
 function keysOf(node: unknown): string[] {
@@ -16,9 +16,12 @@ function objectsOf(node: unknown): Record<string, unknown>[] {
   return 'type' in node && node.type === 'object' ? [{ ...node }, ...nested] : nested;
 }
 
-describe('EXTRACTION_TOOL', () => {
+describe.each([
+  ['de base', EXTRACTION_TOOL, 5],
+  ['détaillé', DETAILED_EXTRACTION_TOOL, 6],
+])('Outil %s', (_name, tool, objectCount) => {
   it("n'utilise aucun mot-clé refusé par le mode strict de l'API", () => {
-    const keys = keysOf(EXTRACTION_TOOL.input_schema);
+    const keys = keysOf(tool.input_schema);
 
     for (const forbidden of ['oneOf', 'minLength', 'pattern', 'exclusiveMinimum', 'minItems']) {
       expect(keys).not.toContain(forbidden);
@@ -26,12 +29,18 @@ describe('EXTRACTION_TOOL', () => {
   });
 
   it('interdit les champs en trop et rend tous les champs obligatoires', () => {
-    const objects = objectsOf(EXTRACTION_TOOL.input_schema);
+    const objects = objectsOf(tool.input_schema);
 
-    expect(objects.length).toBeGreaterThan(5);
+    expect(objects.length).toBeGreaterThan(objectCount);
     for (const object of objects) {
       expect(object.additionalProperties).toBe(false);
       expect(object.required).toEqual(Object.keys(object.properties as object));
     }
+  });
+
+  it('reste sous la limite de 16 champs à plusieurs types', () => {
+    const unions = JSON.stringify(tool.input_schema).match(/"anyOf"/g) ?? [];
+
+    expect(unions.length).toBeLessThanOrEqual(16);
   });
 });

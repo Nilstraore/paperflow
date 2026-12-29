@@ -18,6 +18,19 @@ export const CONTRACT: DocumentData = {
     taxes: 52.71,
     total: 404.71,
   },
+  infos: {
+    fournisseurAdresse: '200, boulevard Inventé, Montréal (Québec) H0H 0H0',
+    fournisseurTelephone: '514 555-0142',
+    fournisseurCourriel: 'bonjour@gymnase.example',
+    fournisseurTaxes: 'TPS 000000000 RT0001, TVQ 0000000000 TQ0001',
+    clientNom: 'Camille Exemple',
+    clientAdresse: '12, avenue Fictive, Laval (Québec) H0H 0H0',
+    clientNumero: '5582013',
+    echeance: '2026-02-15',
+    modalites: '12 versements de 33,73 $',
+    periodeDebut: '2026-02-02',
+    periodeFin: '2027-02-01',
+  },
 };
 
 /**
@@ -34,12 +47,6 @@ export function renderContract(): Promise<Buffer> {
       amounts: 'fr',
       title: "Contrat d'abonnement no",
       dateLabel: 'Date de début',
-      details: [
-        'Numéro de membre : 5582013',
-        'Date de fin : 2027-02-01',
-        'Premier prélèvement : 2026-02-15',
-        'Paiement : 12 versements de 33,73 $',
-      ],
       taxLines: [
         { label: 'TPS (5 %)', amount: 17.6 },
         { label: 'TVQ (9,975 %)', amount: 35.11 },

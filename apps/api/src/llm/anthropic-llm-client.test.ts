@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { PROMPT_V1 } from '../extraction/prompts/v1.js';
+import { PROMPT_V4 } from '../extraction/prompts/v4.js';
 import { AnthropicLlmClient } from './anthropic-llm-client.js';
 import type { LlmRequest } from './llm-client.js';
 
@@ -48,6 +49,19 @@ describe('AnthropicLlmClient', () => {
       inputTokens: 100,
       outputTokens: 20,
     });
+  });
+
+  it('ne demande les informations complémentaires que si le prompt le prévoit', async () => {
+    const infos = { clientNom: 'Client Fictif' };
+    const input = { ...TOOL_CALL.input, infos };
+    const { client, spy } = clientWith(answer('tool_use', [{ ...TOOL_CALL, input }]));
+    const { output } = await client.extract({ ...REQUEST, prompt: PROMPT_V4 });
+    await client.extract(REQUEST);
+    const [detailed, simple] = spy.mock.calls.map((call) => JSON.stringify(call));
+
+    expect(output).toEqual({ type: 'recu', infos });
+    expect(detailed).toContain('clientNom');
+    expect(simple).not.toContain('clientNom');
   });
 
   it('envoie un PDF comme document, une image comme image, et jamais le nom du fichier', async () => {
