@@ -40,6 +40,7 @@ describe('loadConfig', () => {
     ['LLM_MODE', { DATABASE_URL, LLM_MODE: 'openai' }],
     ['PORT', { DATABASE_URL, PORT: 'abc' }],
     ['PORT', { DATABASE_URL, PORT: '70000' }],
+    ['BUSINESS_TIMEZONE', { DATABASE_URL, BUSINESS_TIMEZONE: 'Lune/Mer' }],
   ])('refuse de démarrer et nomme la variable %s invalide', (name, env) => {
     expect(() => loadConfig(env)).toThrow(name);
   });

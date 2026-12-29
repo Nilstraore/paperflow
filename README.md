@@ -46,14 +46,17 @@ Par défaut (`LLM_MODE=mock`), l'application est en mode démo, gratuit et sans 
 
 En mode démo, le contenu du fichier n'est pas lu : les données sont inventées. Un mot dans le nom du fichier choisit le cas à montrer.
 
-| Nom contenant | Résultat                                             |
-| ------------- | ---------------------------------------------------- |
-| `recu`        | Un reçu au lieu d'une facture                        |
-| `essai`       | Premier essai refusé, second accepté                 |
-| `flou`        | Deux essais refusés, envoi en revue                  |
-| `illisible`   | Un champ absent, envoi en revue                      |
-| `panne`       | API en panne : trois tentatives espacées, puis échec |
-| autre         | Facture validée                                      |
+| Nom contenant | Résultat                                                 |
+| ------------- | -------------------------------------------------------- |
+| `recu`        | Un reçu au lieu d'une facture                            |
+| `essai`       | Premier essai refusé, second accepté                     |
+| `flou`        | Deux essais refusés, envoi en revue                      |
+| `illisible`   | Un champ absent, envoi en revue                          |
+| `incoherent`  | Total qui ne correspond pas aux montants, envoi en revue |
+| `incertain`   | Total lu avec une confiance faible, envoi en revue       |
+| `futur`       | Date dans le futur, envoi en revue                       |
+| `panne`       | API en panne : trois tentatives espacées, puis échec     |
+| autre         | Facture validée                                          |
 
 Pour essayer sans interface :
 

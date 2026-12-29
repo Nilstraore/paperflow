@@ -1,7 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { Extraction } from '@paperflow/shared';
+import { type Reason, reviewReasons } from '@paperflow/shared';
 import { Prisma } from '../../generated/prisma/client.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { CLOCK, type Clock, localDate } from '../config/clock.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { changeStatus } from '../documents/document-status.js';
 import type { AcceptedMimeType } from '../documents/file-type.js';
@@ -11,15 +12,9 @@ import { FileStorage } from '../storage/file-storage.js';
 import { PROMPTS } from './prompts/index.js';
 import { type ExtractionAttempt, runExtraction } from './run-extraction.js';
 
-/** Raison d'un envoi en revue, sans la valeur lue. */
-export interface ReviewReason {
-  readonly champ: string;
-  readonly code: string;
-}
-
 /** Verdict : `reasons` est vide si le document peut être validé automatiquement. */
 export interface ExtractionOutcome {
-  readonly reasons: readonly ReviewReason[];
+  readonly reasons: readonly Reason[];
 }
 
 /** Extrait les champs d'un document et enregistre chaque essai. */
@@ -33,6 +28,7 @@ export class ExtractionService {
    * @param client modèle réel ou simulé
    * @param pricing prix des modèles
    * @param config réglages
+   * @param clock horloge, pour repérer une date future
    */
   constructor(
     private readonly prisma: PrismaService,
@@ -40,6 +36,7 @@ export class ExtractionService {
     private readonly client: LlmClient,
     private readonly pricing: PricingService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
@@ -63,7 +60,12 @@ export class ExtractionService {
       maxAttempts: this.config.maxExtractionAttempts,
       onAttempt: (attempt) => this.record(documentId, attempt, price),
     });
-    return { reasons: extraction ? missingFields(extraction) : [{ champ: '*', code: 'INVALID' }] };
+    if (!extraction) {
+      return { reasons: [{ champ: '*', code: 'INVALID' }] };
+    }
+    const { timeZone, ...settings } = this.config.review;
+    const today = localDate(this.clock(), timeZone);
+    return { reasons: reviewReasons(extraction, { ...settings, today }) };
   }
 
   /**
@@ -124,11 +126,4 @@ export class ExtractionService {
       `Document ${documentId}, essai ${String(attempt.attempt)} : ${attempt.valid ? 'valide' : 'invalide'}`,
     );
   }
-}
-
-/** Champs obligatoires que le modèle n'a pas pu lire. */
-function missingFields({ champs }: Extraction): ReviewReason[] {
-  return Object.entries(champs)
-    .filter(([champ, value]) => value === null && champ !== 'moyenPaiement')
-    .map(([champ]) => ({ champ, code: 'MISSING' }));
 }

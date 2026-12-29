@@ -1,4 +1,4 @@
-import type { HealthResponse } from '@paperflow/shared';
+import type { ConfidenceThreshold, HealthResponse } from '@paperflow/shared';
 import { z } from 'zod';
 import { PROMPT_VERSIONS, type PromptVersion } from '../extraction/prompts/index.js';
 import { type Effort, EFFORTS } from '../llm/anthropic-llm-client.js';
@@ -25,6 +25,21 @@ export interface AppConfig {
   readonly maxJobAttempts: number;
   /** Sans nouvelles pendant ce délai, un traitement est repris par un autre worker. */
   readonly jobTimeoutSeconds: number;
+  /** Règles d'envoi en revue. */
+  readonly review: {
+    readonly amountTolerance: number;
+    readonly confidenceThreshold: ConfidenceThreshold;
+    readonly timeZone: string;
+  };
+}
+
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat('fr', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const EnvSchema = z.object({
@@ -40,6 +55,12 @@ const EnvSchema = z.object({
   MAX_EXTRACTION_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
   MAX_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
+  AMOUNT_TOLERANCE: z.coerce.number().min(0).max(1).default(0.01),
+  REVIEW_CONFIDENCE: z.enum(['aucune', 'faible', 'moyenne']).default('faible'),
+  BUSINESS_TIMEZONE: z
+    .string()
+    .default('America/Toronto')
+    .refine(isTimeZone, 'fuseau horaire inconnu'),
 });
 
 /**
@@ -79,5 +100,10 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     maxExtractionAttempts: values.MAX_EXTRACTION_ATTEMPTS,
     maxJobAttempts: values.MAX_JOB_ATTEMPTS,
     jobTimeoutSeconds: values.JOB_TIMEOUT_SECONDS,
+    review: {
+      amountTolerance: values.AMOUNT_TOLERANCE,
+      confidenceThreshold: values.REVIEW_CONFIDENCE,
+      timeZone: values.BUSINESS_TIMEZONE,
+    },
   };
 }

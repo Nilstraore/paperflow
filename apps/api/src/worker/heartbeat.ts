@@ -6,12 +6,11 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { writeFile } from 'node:fs/promises';
+import { CLOCK, type Clock } from '../config/clock.js';
 import { DatabaseProbe } from '../database/database-probe.js';
 
 /** Jeton d'injection du chemin du fichier de signal de vie. */
 export const HEARTBEAT_FILE = Symbol('HEARTBEAT_FILE');
-/** Jeton d'injection de l'horloge, remplacée par une heure fixe en test. */
-export const CLOCK = Symbol('CLOCK');
 
 const INTERVAL_MS = 5000;
 
@@ -34,7 +33,7 @@ export class Heartbeat implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly database: DatabaseProbe,
     @Inject(HEARTBEAT_FILE) private readonly file: string,
-    @Inject(CLOCK) private readonly clock: () => Date,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** Émet un premier signal, puis un toutes les cinq secondes. */
