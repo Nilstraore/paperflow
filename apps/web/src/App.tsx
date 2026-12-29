@@ -1,69 +1,54 @@
-import type { HealthResponse } from '@paperflow/shared';
 import { useQuery } from '@tanstack/react-query';
-import { fetchHealth } from './api.js';
+import { Link, NavLink, Route, Routes } from 'react-router';
+import { fetchReviewQueue } from './api.js';
+import { DocumentPage } from './pages/DocumentPage.js';
+import { DocumentsPage } from './pages/DocumentsPage.js';
+import { HealthPage } from './pages/HealthPage.js';
+import { ReviewsPage } from './pages/ReviewsPage.js';
+import { useHealth } from './use-health.js';
 
-const REFRESH_MS = 10_000;
-
-/** Page d'accueil : affiche l'état de l'API, de la base et le mode de fonctionnement. */
+/** Cadre commun et adresses de l'application. */
 export function App() {
-  const { data, isError } = useQuery({
-    queryKey: ['health'],
-    queryFn: fetchHealth,
-    refetchInterval: REFRESH_MS,
-    // La page se rafraîchit déjà toute seule : un échec doit se voir immédiatement.
-    retry: false,
-  });
+  const health = useHealth();
+  const queue = useQuery({ queryKey: ['reviews', 1], queryFn: () => fetchReviewQueue(1) });
+  const waiting = queue.data?.total ?? 0;
 
   return (
     <>
-      {!isError && data?.mode === 'demo' && <p className="banner">Mode démo : données simulées</p>}
+      {!health.isError && health.data?.mode === 'demo' && (
+        <p className="banner">Mode démo : données simulées</p>
+      )}
+      <header className="bar">
+        <Link to="/" className="brand">
+          Paperflow
+        </Link>
+        <nav aria-label="Principale">
+          <NavLink to="/" end>
+            Documents
+          </NavLink>
+          <NavLink to="/revue">
+            À vérifier
+            {waiting > 0 && <span className="count">{waiting}</span>}
+          </NavLink>
+          <NavLink to="/etat">État</NavLink>
+        </nav>
+      </header>
       <main>
-        <h1>Paperflow</h1>
-        <p className="intro">
-          Extraction de données à partir de documents, avec validation et revue humaine.
-        </p>
-        <h2>État du système</h2>
-        {isError ? <ApiError /> : data ? <HealthDetails health={data} /> : <Loading />}
+        <Routes>
+          <Route index element={<DocumentsPage />} />
+          <Route path="documents/:id" element={<DocumentPage />} />
+          <Route path="revue" element={<ReviewsPage />} />
+          <Route path="etat" element={<HealthPage />} />
+          <Route
+            path="*"
+            element={
+              <p className="empty">
+                Cette page n’existe pas. <Link to="/">Voir les documents</Link>
+              </p>
+            }
+          />
+        </Routes>
       </main>
     </>
-  );
-}
-
-/** Message affiché avant la première réponse. */
-function Loading() {
-  return <p role="status">Vérification de l'état…</p>;
-}
-
-/** Message affiché quand l'API est injoignable ou répond de façon inattendue. */
-function ApiError() {
-  return (
-    <p role="alert" className="error">
-      L'API ne répond pas. Vérifie que le service « api » est démarré avec{' '}
-      <code>docker compose ps</code>.
-    </p>
-  );
-}
-
-/** Détail de l'état renvoyé par l'API. */
-function HealthDetails({ health }: { health: HealthResponse }) {
-  const databaseIsUp = health.database === 'up';
-
-  return (
-    <dl>
-      <div>
-        <dt>API</dt>
-        <dd className="good">En ligne</dd>
-      </div>
-      <div>
-        <dt>Base de données</dt>
-        <dd className={databaseIsUp ? 'good' : 'bad'}>
-          {databaseIsUp ? 'Connectée' : 'Injoignable'}
-        </dd>
-      </div>
-      <div>
-        <dt>Mode</dt>
-        <dd>{health.mode === 'real' ? 'Réel (API Claude)' : 'Démo'}</dd>
-      </div>
-    </dl>
   );
 }

@@ -2,7 +2,7 @@
 
 Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
 
-> **État : en développement.** L'API reçoit les documents, le worker en extrait les champs et une personne vérifie les cas douteux. L'interface n'affiche encore que l'état du système.
+> **État : en développement.** L'extraction, la revue humaine et l'interface fonctionnent. L'évaluation sur un jeu de référence et le suivi des coûts restent à faire.
 
 ## Démarrer
 
@@ -19,20 +19,23 @@ La première construction télécharge les images et les dépendances, elle est 
 
 ## Comment vérifier que ça marche
 
-1. <http://localhost:5173> affiche « En ligne », « Connectée » et le bandeau « Mode démo : données simulées ».
-2. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
-3. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
+1. <http://localhost:5173> affiche six documents fictifs et le bandeau « Mode démo : données simulées ».
+2. Dépose un PDF : il passe de « En attente » à « Validé » en quelques secondes.
+3. L'onglet « À vérifier » liste les documents douteux. Ouvre-en un, corrige le champ annoté en rouge, puis valide.
+4. <http://localhost:3000/health> répond `{"status":"ok","mode":"demo","database":"up"}`.
+5. `docker compose ps --all` montre `db`, `api`, `worker` et `web` en `healthy`. `migrate` est `Exited (0)` : c'est normal, il prépare la base puis s'arrête.
 
 ## Commandes utiles
 
-| Besoin                                  | Commande                                        |
-| --------------------------------------- | ----------------------------------------------- |
-| Arrêter                                 | `docker compose down`                           |
-| Tout remettre à zéro, données comprises | `docker compose down -v`                        |
-| Lancer les tests                        | `docker compose run --rm api npm test`          |
-| Vérifier le style                       | `docker compose run --rm api npm run lint`      |
-| Vérifier les types                      | `docker compose run --rm api npm run typecheck` |
-| Lancer les images de production         | `docker compose --profile prod up --build`      |
+| Besoin                                    | Commande                                        |
+| ----------------------------------------- | ----------------------------------------------- |
+| Arrêter                                   | `docker compose down`                           |
+| Tout remettre à zéro, données comprises   | `docker compose down -v`                        |
+| Lancer les tests                          | `docker compose run --rm api npm test`          |
+| Vérifier le style                         | `docker compose run --rm api npm run lint`      |
+| Vérifier les types                        | `docker compose run --rm api npm run typecheck` |
+| Parcours dans un navigateur (démo lancée) | `docker compose run --rm --build e2e`           |
+| Lancer les images de production           | `docker compose --profile prod up --build`      |
 
 Arrête la démo avec `docker compose down` avant de lancer la production : les deux utilisent les mêmes ports.
 
@@ -82,6 +85,7 @@ curl http://localhost:3000/reviews/queue
 | ----------------- | -------------------------------------------------------- |
 | `apps/api`        | API NestJS et worker                                     |
 | `apps/web`        | Interface React                                          |
+| `e2e`             | Parcours Playwright                                      |
 | `packages/shared` | Schémas zod et types partagés entre l'API et l'interface |
 
 - [SPEC.md](SPEC.md) : ce qui est construit, et pourquoi.
@@ -89,6 +93,7 @@ curl http://localhost:3000/reviews/queue
 
 ## Limites connues
 
+- Le nom du réviseur est déclaré, pas vérifié : il n'y a pas de comptes utilisateurs.
 - L'API n'a pas encore d'authentification. Les ports ne sont ouverts que sur ta machine (`127.0.0.1`).
 - Données synthétiques seulement : aucun vrai document personnel ne doit entrer dans ce dépôt.
 

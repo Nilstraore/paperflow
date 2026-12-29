@@ -29,6 +29,7 @@ jobs:
       - run: docker compose up --detach --wait --wait-timeout 180
       - run: docker compose ps --all
       - run: curl --fail --silent --show-error http://localhost:5173/api/health
+      - run: docker compose run --rm --build e2e
       - if: failure()
         run: docker compose logs
 
