@@ -1,0 +1,14 @@
+// Les modèles (section 5 de SPEC.md) arrivent au jalon J1.
+// L'adresse de la base se trouve dans prisma.config.ts, pas ici.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  // Node exige l'extension du fichier compilé dans les imports ES.
+  importFileExtension = "js"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
