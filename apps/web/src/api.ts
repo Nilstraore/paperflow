@@ -12,10 +12,13 @@ import {
   type ReviewQueue,
   ReviewQueueSchema,
   type ReviewRequestInput,
+  type Stats,
+  StatsSchema,
   type UploadResponse,
   UploadResponseSchema,
 } from '@paperflow/shared';
 import { z } from 'zod';
+import { accessToken } from './token.js';
 
 /** Erreur dont le message peut être montré tel quel à l'utilisateur. */
 export class RequestError extends Error {
@@ -43,7 +46,12 @@ export class RequestError extends Error {
 async function request(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, init);
+    const token = accessToken.read();
+    const headers = new Headers(init?.headers);
+    if (token) {
+      headers.set('authorization', `Bearer ${token}`);
+    }
+    response = await fetch(`/api${path}`, { ...init, headers });
   } catch {
     throw new RequestError("L'API ne répond pas. Vérifie qu'elle est démarrée.", 'NETWORK');
   }
@@ -115,6 +123,11 @@ export async function uploadDocument(file: File): Promise<UploadResponse> {
 /** @param id identifiant du document à traiter de nouveau */
 export async function reprocessDocument(id: string): Promise<void> {
   await request(`/documents/${encodeURIComponent(id)}/reprocess`, { method: 'POST' });
+}
+
+/** Lit les chiffres du tableau de bord. */
+export function fetchStats(): Promise<Stats> {
+  return getJson('/stats', StatsSchema);
 }
 
 /** @param page numéro de page, à partir de 1 */

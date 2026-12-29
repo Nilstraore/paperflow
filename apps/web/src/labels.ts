@@ -69,6 +69,18 @@ export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(iso));
 }
 
+const calendarDay = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** @param day date au format AAAA-MM-JJ */
+export function formatDay(day: string): string {
+  return calendarDay.format(new Date(day));
+}
+
+/** @param ratio nombre entre 0 et 1 */
+export function formatPercent(ratio: number): string {
+  return ratio.toLocaleString('fr-CA', { style: 'percent', maximumFractionDigits: 0 });
+}
+
 /** @param bytes taille en octets */
 export function formatSize(bytes: number): string {
   const [value, unit] = bytes < 1e6 ? [bytes / 1e3, 'Ko'] : [bytes / 1e6, 'Mo'];
@@ -77,5 +89,5 @@ export function formatSize(bytes: number): string {
 
 /** @param usd montant en dollars américains */
 export function formatCost(usd: number): string {
-  return `${usd.toLocaleString('fr-CA', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} $ US`;
+  return `${usd.toLocaleString('fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} $ US`;
 }
