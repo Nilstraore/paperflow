@@ -2,7 +2,7 @@
 
 Plateforme de traitement de documents par IA : téléversement, extraction de données structurées avec Claude, validation automatique, revue humaine, traçabilité et suivi des coûts.
 
-> **État : en développement.** L'API reçoit les documents, le worker en extrait les champs. L'interface n'affiche encore que l'état du système.
+> **État : en développement.** L'API reçoit les documents, le worker en extrait les champs et une personne vérifie les cas douteux. L'interface n'affiche encore que l'état du système.
 
 ## Démarrer
 
@@ -58,11 +58,14 @@ En mode démo, le contenu du fichier n'est pas lu : les données sont inventées
 | `panne`       | API en panne : trois tentatives espacées, puis échec     |
 | autre         | Facture validée                                          |
 
+Au premier démarrage, six documents fictifs sont créés : validés, en revue et rejeté. Ils ne sont pas ajoutés en mode réel, ni si la base contient déjà un document. En démo, ces fichiers contiennent leurs propres données, que le faux client retrouve.
+
 Pour essayer sans interface :
 
 ```bash
 curl -F file=@facture.pdf http://localhost:3000/documents
 curl http://localhost:3000/documents
+curl http://localhost:3000/reviews/queue
 ```
 
 ## Dépannage

@@ -32,6 +32,7 @@ export interface StatusEvent {
  * @param documentId identifiant du document
  * @param to nouvel état
  * @param event événement à écrire, sans contenu de document
+ * @param from états de départ acceptés, si l'appelant doit en exclure certains
  * @throws ApiError 409 si la transition est interdite
  */
 export async function changeStatus(
@@ -39,9 +40,11 @@ export async function changeStatus(
   documentId: string,
   to: DocumentStatus,
   event: StatusEvent,
+  from: readonly DocumentStatus[] = ALLOWED_FROM[to],
 ): Promise<void> {
+  const allowed = from.filter((status) => ALLOWED_FROM[to].includes(status));
   const { count } = await tx.document.updateMany({
-    where: { id: documentId, status: { in: [...ALLOWED_FROM[to]] } },
+    where: { id: documentId, status: { in: allowed } },
     data: { status: to },
   });
   if (count === 0) {

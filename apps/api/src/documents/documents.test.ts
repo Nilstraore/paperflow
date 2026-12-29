@@ -111,9 +111,12 @@ describe('/documents', () => {
       expect(Object.keys(response.body as object).sort()).toEqual([
         'attempts',
         'createdAt',
+        'data',
         'filename',
         'id',
         'mimeType',
+        'reasons',
+        'review',
         'sizeBytes',
         'status',
       ]);

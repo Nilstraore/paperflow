@@ -1,19 +1,22 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import type {
-  DocumentDetail,
-  DocumentPage,
-  DocumentQuery,
-  DocumentSummary,
-  ExtractionAttemptView,
-  UploadResponse,
+import {
+  type AuditEventView,
+  type DocumentData,
+  DocumentDataSchema,
+  type DocumentPage,
+  type DocumentQuery,
+  type Extraction,
+  type FullDocument,
+  type UploadResponse,
 } from '@paperflow/shared';
 import { createHash } from 'node:crypto';
-import { type Document, type Extraction, Prisma } from '../../generated/prisma/client.js';
+import { type Document, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { ApiError } from '../errors/api-error.js';
 import { JobQueue } from '../jobs/job-queue.js';
 import { FileStorage } from '../storage/file-storage.js';
 import { changeStatus } from './document-status.js';
+import { reasonsOf, toAttempt, toAuditEvent, toSummary } from './document-view.js';
 import { detectMimeType } from './file-type.js';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -69,7 +72,7 @@ export class DocumentsService {
             sizeBytes: content.length,
             sha256,
             storagePath,
-            events: { create: { action: 'DOCUMENT_UPLOADED', actor: 'system' } },
+            events: { create: { action: 'DOCUMENT_UPLOADED', actor: 'operateur' } },
           },
         });
         await this.queue.enqueue(tx, created.id);
@@ -115,13 +118,54 @@ export class DocumentsService {
    * @returns le document et l'historique de ses extractions
    * @throws ApiError 404 s'il n'existe pas
    */
-  async get(id: string): Promise<DocumentDetail> {
+  async get(id: string): Promise<FullDocument> {
     const document = await this.find(id);
-    const extractions = await this.prisma.extraction.findMany({
+    const newestFirst = { where: { documentId: id }, orderBy: { createdAt: 'desc' as const } };
+    const [extractions, review, request] = await Promise.all([
+      this.prisma.extraction.findMany(newestFirst),
+      this.prisma.review.findFirst(newestFirst),
+      this.prisma.auditEvent.findFirst({
+        ...newestFirst,
+        where: { documentId: id, action: 'REVIEW_REQUESTED' },
+      }),
+    ]);
+    const attempts = extractions.map(toAttempt);
+    // Une revue antérieure à la dernière extraction concerne un traitement précédent.
+    const lastExtraction = extractions[0];
+    const isCurrent = review && (!lastExtraction || review.createdAt > lastExtraction.createdAt);
+    const currentReview = isCurrent ? review : null;
+
+    return {
+      ...toSummary(document),
+      attempts,
+      reasons: document.status === 'NEEDS_REVIEW' ? reasonsOf(request ?? undefined) : [],
+      data:
+        document.status === 'VALIDATED'
+          ? currentReview
+            ? (currentReview.correctedJson as FullDocument['data'])
+            : withoutConfidence(attempts[0]?.parsed ?? null)
+          : null,
+      review: currentReview && {
+        reviewer: currentReview.reviewer,
+        decision: currentReview.decision,
+        comment: currentReview.comment,
+        createdAt: currentReview.createdAt.toISOString(),
+      },
+    };
+  }
+
+  /**
+   * @param id identifiant du document
+   * @returns ses événements d'audit, du plus ancien au plus récent
+   * @throws ApiError 404 s'il n'existe pas
+   */
+  async audit(id: string): Promise<AuditEventView[]> {
+    await this.find(id);
+    const events = await this.prisma.auditEvent.findMany({
       where: { documentId: id },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: 'asc' },
     });
-    return { ...toSummary(document), attempts: extractions.map(toAttempt) };
+    return events.map(toAuditEvent);
   }
 
   /**
@@ -133,7 +177,7 @@ export class DocumentsService {
   async reprocess(id: string): Promise<void> {
     await this.find(id);
     await this.prisma.$transaction(async (tx) => {
-      await changeStatus(tx, id, 'UPLOADED', { action: 'REPROCESS_REQUESTED', actor: 'system' });
+      await changeStatus(tx, id, 'UPLOADED', { action: 'REPROCESS_REQUESTED', actor: 'operateur' });
       await this.queue.enqueue(tx, id);
     });
   }
@@ -157,26 +201,9 @@ export class DocumentsService {
   }
 }
 
-/** Ne garde que les champs publics : ni empreinte, ni chemin de stockage. */
-function toSummary(document: Document): DocumentSummary {
-  const { id, filename, mimeType, sizeBytes, status, createdAt } = document;
-  return { id, filename, mimeType, sizeBytes, status, createdAt: createdAt.toISOString() };
-}
-
-/** Prépare un essai pour l'affichage. La réponse brute du modèle reste en base. */
-function toAttempt(extraction: Extraction): ExtractionAttemptView {
-  return {
-    id: extraction.id,
-    attempt: extraction.attempt,
-    model: extraction.model,
-    promptVersion: extraction.promptVersion,
-    valid: extraction.valid,
-    parsed: extraction.parsed as ExtractionAttemptView['parsed'],
-    errors: (extraction.errors ?? []) as string[],
-    inputTokens: extraction.inputTokens,
-    outputTokens: extraction.outputTokens,
-    costUsd: extraction.costUsd.toNumber(),
-    latencyMs: extraction.latencyMs,
-    createdAt: extraction.createdAt.toISOString(),
-  };
+/** Un document validé automatiquement a tous ses champs : seule la confiance est à retirer. */
+function withoutConfidence(extraction: Extraction | null): DocumentData | null {
+  return (
+    extraction && DocumentDataSchema.parse({ type: extraction.type, champs: extraction.champs })
+  );
 }
