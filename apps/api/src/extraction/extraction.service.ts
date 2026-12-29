@@ -1,10 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type Reason, reviewReasons } from '@paperflow/shared';
+import { type Extraction, type Reason, reviewReasons } from '@paperflow/shared';
 import { Prisma } from '../../generated/prisma/client.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { CLOCK, type Clock, localDate } from '../config/clock.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { changeStatus } from '../documents/document-status.js';
+import { overviewColumns } from '../documents/document-view.js';
 import type { AcceptedMimeType } from '../documents/file-type.js';
 import { LlmClient } from '../llm/llm-client.js';
 import { costOf, type Price, PricingService } from '../pricing/pricing.service.js';
@@ -12,8 +13,9 @@ import { FileStorage } from '../storage/file-storage.js';
 import { PROMPTS } from './prompts/index.js';
 import { type ExtractionAttempt, runExtraction } from './run-extraction.js';
 
-/** Verdict : `reasons` est vide si le document peut être validé automatiquement. */
+/** Lecture, ou `null`, et verdict : sans raison, le document est validé automatiquement. */
 export interface ExtractionOutcome {
+  readonly extraction: Extraction | null;
   readonly reasons: readonly Reason[];
 }
 
@@ -61,15 +63,15 @@ export class ExtractionService {
       onAttempt: (attempt) => this.record(documentId, attempt, price),
     });
     if (!extraction) {
-      return { reasons: [{ champ: '*', code: 'INVALID' }] };
+      return { extraction, reasons: [{ champ: '*', code: 'INVALID' }] };
     }
     const { timeZone, ...settings } = this.config.review;
     const today = localDate(this.clock(), timeZone);
-    return { reasons: reviewReasons(extraction, { ...settings, today }) };
+    return { extraction, reasons: reviewReasons(extraction, { ...settings, today }) };
   }
 
   /**
-   * Enregistre le verdict.
+   * Enregistre le verdict et le résumé de la lecture.
    *
    * @param tx transaction en cours
    * @param documentId document traité
@@ -78,8 +80,9 @@ export class ExtractionService {
   async conclude(
     tx: Prisma.TransactionClient,
     documentId: string,
-    { reasons }: ExtractionOutcome,
+    { extraction, reasons }: ExtractionOutcome,
   ): Promise<void> {
+    await tx.document.update({ where: { id: documentId }, data: overviewColumns(extraction) });
     if (reasons.length === 0) {
       await changeStatus(tx, documentId, 'VALIDATED', {
         action: 'AUTO_VALIDATED',

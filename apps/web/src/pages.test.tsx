@@ -14,6 +14,14 @@ const summary = (status: DocumentStatus) => ({
   sizeBytes: 2048,
   status,
   createdAt: '2026-04-02T12:00:00.000Z',
+  apercu: {
+    fournisseur: 'Atelier Fictif',
+    client: 'Client Fictif',
+    date: '2026-04-02',
+    echeance: '2026-05-02',
+    total: 125,
+    devise: 'CAD',
+  },
 });
 const champs = {
   fournisseur: 'Atelier Fictif',
@@ -112,9 +120,84 @@ describe('Pages', () => {
     });
     expect(await screen.findByRole('link', { name: 'facture-test.pdf' })).toBeTruthy();
 
-    await userEvent.selectOptions(screen.getByLabelText('État'), 'Échec');
+    await userEvent.click(screen.getByRole('button', { name: 'Échec' }));
 
     expect(await screen.findByText('Aucun document dans cet état.')).toBeTruthy();
+  });
+
+  it('cherche après une pause, garde le filtre et dit ce qui n’a pas été trouvé', async () => {
+    open('/?etat=VALIDATED', {
+      '/api/documents?page=1&status=VALIDATED': page([summary('VALIDATED')]),
+      '/api/documents?page=1&status=VALIDATED&q=atelier': page([]),
+    });
+    expect(await screen.findByText('Atelier Fictif')).toBeTruthy();
+
+    await userEvent.type(screen.getByLabelText('Chercher un document'), 'atelier ');
+
+    expect(await screen.findByText(/ne correspond à « atelier »/)).toBeTruthy();
+    expect(calls.filter(({ path }) => path.includes('q='))).toHaveLength(1);
+  });
+
+  it('montre les fournisseurs, leurs coordonnées et un lien vers leurs documents', async () => {
+    open('/fournisseurs', {
+      '/api/suppliers': Response.json({
+        items: [
+          {
+            nom: 'Café & Cie',
+            documents: 2,
+            totaux: [{ devise: 'CAD', total: 1234.5 }],
+            dernierDocument: '2026-04-02',
+            infos: { fournisseurTelephone: '514 555-0100' },
+          },
+        ],
+      }),
+    });
+
+    const link = await screen.findByRole('link', { name: 'Café & Cie' });
+    expect(link.getAttribute('href')).toBe('/?q=Caf%C3%A9+%26+Cie');
+    expect(screen.getByText('514 555-0100')).toBeTruthy();
+    expect(screen.getByText(/2 documents validés/)).toBeTruthy();
+  });
+
+  it('affiche les coordonnées lues, et seulement celles du document', async () => {
+    const infos = {
+      fournisseurAdresse: '45, rue des Modèles',
+      clientNom: '',
+      echeance: '2026-05-02',
+    };
+    open(`/documents/${ID}`, {
+      [`/api/documents/${ID}`]: Response.json({
+        ...toReview,
+        ...summary('VALIDATED'),
+        data: { type: 'facture', champs, infos },
+      }),
+    });
+
+    expect(await screen.findByText('45, rue des Modèles')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Paiement et période' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Client' })).toBeNull();
+  });
+
+  it('permet de corriger une information et de l’envoyer', async () => {
+    const sent: { data: { infos: object } }[] = [];
+    open(`/documents/${ID}`, {
+      [`/api/documents/${ID}`]: Response.json({
+        ...toReview,
+        attempts: [{ ...attempt, parsed: { ...attempt.parsed, infos: { clientNom: 'Cliant' } } }],
+      }),
+      [`/api/documents/${ID}/review`]: (init) => {
+        sent.push(JSON.parse(init?.body as string) as (typeof sent)[number]);
+        return new Response(null, { status: 204 });
+      },
+    });
+    const name = await screen.findByLabelText('Nom');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Client');
+    await userEvent.type(screen.getByLabelText('Ton nom'), 'Awa');
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+
+    expect(await screen.findByRole('heading', { name: 'À vérifier' })).toBeTruthy();
+    expect(sent[0]?.data.infos).toEqual({ clientNom: 'Client' });
   });
 
   it('explique une panne et permet de réessayer', async () => {
@@ -191,7 +274,7 @@ describe('Pages', () => {
       {
         decision: 'VALIDATED',
         reviewer: 'Awa',
-        data: { type: 'facture', champs: { ...champs, total: 115 } },
+        data: { type: 'facture', champs: { ...champs, total: 115 }, infos: {} },
         acceptWarnings: false,
       },
     ]);

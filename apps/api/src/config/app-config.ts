@@ -60,7 +60,7 @@ const EnvSchema = z.object({
   ANTHROPIC_API_KEY: z.string().trim().default(''),
   CLAUDE_MODEL: z.string().min(1).default('claude-opus-5-6'),
   CLAUDE_EFFORT: z.enum(EFFORTS).default('medium'),
-  PROMPT_VERSION: z.enum(PROMPT_VERSIONS).default('v1'),
+  PROMPT_VERSION: z.enum(PROMPT_VERSIONS).default('v4'),
   MAX_EXTRACTION_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
   MAX_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),

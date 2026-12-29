@@ -11,6 +11,8 @@ Ce projet est une démonstration avec des documents inventés. N'y dépose pas d
 
 Le nom du fichier et le nom du réviseur ne sont pas envoyés.
 
+Depuis le prompt v4, le modèle recopie aussi des données personnelles du client : nom, adresse, téléphone, courriel, numéro de client. Le fichier entier était déjà envoyé, mais ces données sont maintenant aussi dans la base, en clair et faciles à chercher. Le prompt interdit de recopier un numéro de carte, de compte bancaire, d'assurance sociale ou de permis ; rien ne le garantit techniquement. Avec `PROMPT_VERSION=v3`, ces informations ne sont pas demandées.
+
 ## Ce que le fournisseur garde
 
 D'après les pages d'aide d'Anthropic consultées en décembre 2026 :
@@ -37,7 +39,7 @@ Les données ne sont pas chiffrées sur le disque.
 
 ## Ce qui n'est pas journalisé
 
-Les journaux contiennent des identifiants, des états et des durées. Ils ne contiennent ni nom de fichier, ni champ extrait, ni réponse du modèle.
+Les journaux contiennent des identifiants, des états et des durées. Ils ne contiennent ni nom de fichier, ni champ extrait, ni réponse du modèle. En production, nginx écrit l'adresse des pages sans ses paramètres, car une recherche peut contenir un nom.
 
 ## Supprimer les documents anciens
 

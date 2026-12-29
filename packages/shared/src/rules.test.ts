@@ -83,6 +83,20 @@ describe('checkRules', () => {
     expect(reasons.map((reason) => reason.champ)).toEqual(['date', 'devise', 'total']);
   });
 
+  it('contrôle le total avec les lignes quand le sous-total n’est pas imprimé', () => {
+    expect(checkRules(invoice({ sousTotal: null }), SETTINGS)).toEqual([]);
+    expect(checkRules(invoice({ sousTotal: null, total: 200 }), SETTINGS)).toEqual([
+      { champ: 'total', code: 'TOTAL_MISMATCH' },
+    ]);
+  });
+
+  it('compte zéro taxe seulement si le document n’en imprime pas', () => {
+    expect(checkRules(invoice({ taxes: null }, { taxes: 'faible' }), SETTINGS)).toEqual([]);
+    expect(checkRules(invoice({ taxes: null }, { taxes: 'absente' }), SETTINGS)).toEqual([
+      { champ: 'total', code: 'TOTAL_MISMATCH' },
+    ]);
+  });
+
   it('ne compare pas un montant absent', () => {
     expect(checkRules(invoice({ taxes: null, lignes: null }), SETTINGS)).toEqual([]);
   });
@@ -118,5 +132,26 @@ describe('reviewReasons', () => {
     expect(reasonsFor(invoice({ total: null }, { total: 'faible' }), 'faible')).toEqual([
       { champ: 'total', code: 'MISSING' },
     ]);
+  });
+
+  it('accepte un contrat sans numéro ni sous-total', () => {
+    const contract = invoice(
+      { numero: null, sousTotal: null },
+      { numero: 'absente', sousTotal: 'absente' },
+    );
+
+    expect(reasonsFor(contract, 'moyenne')).toEqual([]);
+  });
+
+  it('envoie en revue un champ facultatif présent mais illisible', () => {
+    expect(reasonsFor(invoice({ numero: null }, { numero: 'faible' }), 'aucune')).toEqual([
+      { champ: 'numero', code: 'MISSING' },
+    ]);
+  });
+
+  it.each(['fournisseur', 'date', 'devise', 'total'])('exige toujours %s', (champ) => {
+    const reasons = reasonsFor(invoice({ [champ]: null }, { [champ]: 'absente' }), 'faible');
+
+    expect(reasons).toEqual([{ champ, code: 'MISSING' }]);
   });
 });

@@ -1,4 +1,4 @@
-import type { DocumentData, Invoice, Receipt } from '@paperflow/shared';
+import type { DocumentData, Infos, Invoice, Receipt } from '@paperflow/shared';
 
 /** Présentation d'un document. Change la mise en page, jamais les valeurs. */
 export interface LayoutStyle {
@@ -15,6 +15,9 @@ export interface LayoutStyle {
   /** Informations voisines des champs, qu'il ne faut pas confondre avec eux. */
   readonly details?: readonly string[];
   readonly footer?: string;
+  /** Remplace « Facture » et « Date », par exemple sur un contrat. */
+  readonly title?: string;
+  readonly dateLabel?: string;
 }
 
 export type FontFamily = 'sans' | 'serif' | 'mono';
@@ -93,11 +96,36 @@ const WORDS = {
  */
 export function layOut(content: DocumentData, style: LayoutStyle): PageLayout {
   return content.type === 'facture'
-    ? layOutInvoice(content.champs, style)
-    : layOutReceipt(content.champs, style);
+    ? layOutInvoice(content.champs, style, content.infos ?? {})
+    : layOutReceipt(content.champs, style, content.infos ?? {});
 }
 
-function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
+/** Coordonnées imprimées sous le nom du fournisseur. */
+const supplierLines = (infos: Infos) =>
+  [
+    infos.fournisseurAdresse,
+    [infos.fournisseurTelephone, infos.fournisseurCourriel, infos.fournisseurSite]
+      .filter(Boolean)
+      .join('   '),
+    infos.fournisseurTaxes,
+  ].filter(Boolean) as string[];
+
+/** Client et conditions, imprimés avant les lignes. En français : seuls les exemples en ont. */
+const clientLines = (infos: Infos) =>
+  [
+    infos.clientNom && `Client : ${infos.clientNom}`,
+    infos.clientAdresse,
+    [infos.clientTelephone, infos.clientCourriel].filter(Boolean).join('   '),
+    infos.clientNumero && `Numéro de client : ${infos.clientNumero}`,
+    infos.commande && `Bon de commande : ${infos.commande}`,
+    infos.periodeDebut &&
+      infos.periodeFin &&
+      `Période : du ${infos.periodeDebut} au ${infos.periodeFin}`,
+    infos.echeance && `Échéance : ${infos.echeance}`,
+    infos.modalites && `Paiement : ${infos.modalites}`,
+  ].filter(Boolean) as string[];
+
+function layOutInvoice(champs: Invoice, style: LayoutStyle, infos: Infos): PageLayout {
   const page = new PageBuilder(595, 842, 56, style.font);
   const words = WORDS[style.language];
   const edge = page.width - page.margin;
@@ -107,8 +135,12 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
   const farAlign = style.header === 'left' ? 'right' : 'left';
 
   page.text(champs.fournisseur, near, { size: 18, bold: true, align: style.header });
+  for (const line of supplierLines(infos)) {
+    page.down(16);
+    page.text(line, near, { size: 9, align: style.header });
+  }
   page.down(34);
-  page.text(`${words.invoice} ${champs.numero}`, near, {
+  page.text(`${style.title ?? words.invoice} ${champs.numero ?? ''}`.trim(), near, {
     size: 13,
     bold: true,
     align: style.header,
@@ -117,9 +149,15 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
     page.text(detail, far, { align: farAlign, dy: index * 16 });
   });
   page.down(18);
-  page.text(`${words.date} : ${formatDate(champs.date, style)}`, near, { align: style.header });
+  page.text(`${style.dateLabel ?? words.date} : ${formatDate(champs.date, style)}`, near, {
+    align: style.header,
+  });
   page.down(18);
   page.text(`${words.currency} : ${champs.devise}`, near, { align: style.header });
+  for (const [index, line] of clientLines(infos).entries()) {
+    page.down(index === 0 ? 28 : 16);
+    page.text(line, near, { align: style.header });
+  }
   page.down(36);
 
   page.text(words.description, page.margin, { bold: true });
@@ -127,7 +165,7 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
   page.text(words.price, 450, { bold: true, align: 'right' });
   page.text(words.amount, edge, { bold: true, align: 'right' });
   page.rule(6);
-  for (const line of champs.lignes) {
+  for (const line of champs.lignes ?? []) {
     page.down(22);
     page.text(line.description, page.margin);
     page.text(String(line.quantite), 350, { align: 'right' });
@@ -142,11 +180,13 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
     page.text(amount(value), edge, { bold, align: 'right' });
     page.down(18);
   };
-  row(words.subtotal, champs.sousTotal);
+  if (champs.sousTotal !== null) {
+    row(words.subtotal, champs.sousTotal);
+  }
   if (style.discount) {
     row(words.discount, -style.discount);
   }
-  for (const tax of style.taxLines ?? [{ label: words.taxes, amount: champs.taxes }]) {
+  for (const tax of style.taxLines ?? [{ label: words.taxes, amount: champs.taxes ?? 0 }]) {
     row(tax.label, tax.amount);
   }
   row(words.total, champs.total, true);
@@ -156,12 +196,16 @@ function layOutInvoice(champs: Invoice, style: LayoutStyle): PageLayout {
   return page.build();
 }
 
-function layOutReceipt(champs: Receipt, style: LayoutStyle): PageLayout {
+function layOutReceipt(champs: Receipt, style: LayoutStyle, infos: Infos): PageLayout {
   const page = new PageBuilder(300, 380, 24, style.font);
   const words = WORDS[style.language];
   const middle = page.width / 2;
 
   page.text(champs.fournisseur, middle, { size: 15, bold: true, align: 'center' });
+  for (const line of supplierLines(infos)) {
+    page.down(13);
+    page.text(line, middle, { size: 7, align: 'center' });
+  }
   page.down(22);
   page.text(words.receipt, middle, { align: 'center' });
   page.down(30);

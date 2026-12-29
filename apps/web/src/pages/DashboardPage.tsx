@@ -37,7 +37,11 @@ function Figures({ stats }: { stats: Stats }) {
         </p>
       )}
       <dl className="tiles">
-        <Tile label="Dépense du jour" note={`Plafond : ${formatCost(costs.dailyLimitUsd)}`}>
+        <Tile
+          label="Dépense du jour"
+          note={`Plafond : ${formatCost(costs.dailyLimitUsd)}`}
+          ratio={costs.dailyLimitUsd > 0 ? costs.todayUsd / costs.dailyLimitUsd : 1}
+        >
           {formatCost(costs.todayUsd)}
         </Tile>
         <Tile label="Coût par document" note={`Total : ${formatCost(costs.totalUsd)}`}>
@@ -46,6 +50,7 @@ function Figures({ stats }: { stats: Stats }) {
         <Tile
           label="Envoyés en vérification"
           note={`${review.sentToReview} sur ${review.decided} documents lus`}
+          ratio={review.decided === 0 ? 0 : review.sentToReview / review.decided}
         >
           {review.decided === 0 ? 'Aucun' : formatPercent(review.sentToReview / review.decided)}
         </Tile>
@@ -62,20 +67,20 @@ function Figures({ stats }: { stats: Stats }) {
       <div className="columns">
         <section>
           <h2>Documents par état</h2>
-          <table>
-            <tbody>
-              {DocumentStatusSchema.options.map((status) => (
-                <tr key={status}>
-                  <td>
-                    <Link to={`/?etat=${status}`}>
-                      <StatusBadge status={status} />
-                    </Link>
-                  </td>
-                  <td className="number">{documents.byStatus[status] ?? 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="sheet states">
+            {DocumentStatusSchema.options.map((status) => {
+              const count = documents.byStatus[status] ?? 0;
+              return (
+                <li key={status} className={`status-${status.toLowerCase()}`}>
+                  <Link to={`/?etat=${status}`}>
+                    <StatusBadge status={status} />
+                  </Link>
+                  <Bar ratio={documents.total === 0 ? 0 : count / documents.total} />
+                  <span className="number">{count}</span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
         <section>
           <h2>Dernière évaluation</h2>
@@ -89,7 +94,7 @@ function Figures({ stats }: { stats: Stats }) {
 function LastEvaluation({ evaluation }: { evaluation: Stats['lastEvaluation'] }) {
   if (!evaluation) {
     return (
-      <p>
+      <p className="sheet">
         Aucune évaluation réelle. Les chiffres ci-dessus décrivent les volumes, pas la qualité des
         lectures. Pour la mesurer, lance <code>npm run eval</code> avec une clé API.
       </p>
@@ -97,7 +102,7 @@ function LastEvaluation({ evaluation }: { evaluation: Stats['lastEvaluation'] })
   }
   const { date, model, promptVersion, documents, perfect, dangerous } = evaluation;
   return (
-    <dl>
+    <dl className="sheet">
       <div>
         <dt>Documents parfaits</dt>
         <dd>
@@ -118,14 +123,32 @@ function LastEvaluation({ evaluation }: { evaluation: Stats['lastEvaluation'] })
   );
 }
 
-function Tile({ label, note, children }: { label: string; note: string; children: ReactNode }) {
+interface TileProps {
+  readonly label: string;
+  readonly note: string;
+  /** Part atteinte, entre 0 et 1, dessinée sous le chiffre. */
+  readonly ratio?: number;
+  readonly children: ReactNode;
+}
+
+function Tile({ label, note, ratio, children }: TileProps) {
   return (
     <div>
       <dt>{label}</dt>
       <dd>
         {children}
         <span className="muted">{note}</span>
+        {ratio !== undefined && <Bar ratio={ratio} />}
       </dd>
     </div>
+  );
+}
+
+/** Barre décorative : le chiffre écrit à côté dit déjà tout. */
+function Bar({ ratio }: { ratio: number }) {
+  return (
+    <span className="bar" aria-hidden="true">
+      <span style={{ width: `${String(Math.min(1, ratio) * 100)}%` }} />
+    </span>
   );
 }

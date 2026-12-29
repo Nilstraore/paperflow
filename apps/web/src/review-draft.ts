@@ -2,7 +2,11 @@ import {
   type DocumentData,
   DocumentDataSchema,
   type Extraction,
+  INFO_FIELDS,
+  type InfoField,
+  type Infos,
   type Invoice,
+  OPTIONAL_FIELDS,
 } from '@paperflow/shared';
 
 /** Une ligne de facture en cours de saisie. */
@@ -28,6 +32,7 @@ export interface ReviewDraft {
   readonly type: DocumentData['type'];
   readonly fields: Readonly<Record<SimpleField, string>>;
   readonly lines: readonly LineDraft[];
+  readonly infos: Readonly<Record<InfoField, string>>;
 }
 
 let nextKey = 0;
@@ -49,7 +54,7 @@ export function toDraft(extraction: Extraction | null): ReviewDraft {
     const value = champs[field];
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
   };
-  const lines = (champs.lignes ?? []) as Invoice['lignes'];
+  const lines = (champs.lignes ?? []) as NonNullable<Invoice['lignes']>;
 
   return {
     type: extraction?.type ?? 'facture',
@@ -72,6 +77,9 @@ export function toDraft(extraction: Extraction | null): ReviewDraft {
             prixUnitaire: String(line.prixUnitaire),
           }))
         : [emptyLine()],
+    infos: Object.fromEntries(
+      INFO_FIELDS.map((field) => [field, extraction?.infos?.[field] ?? '']),
+    ) as Record<InfoField, string>,
   };
 }
 
@@ -85,23 +93,31 @@ export type DraftResult =
  *
  * @param draft saisie du réviseur
  */
-export function fromDraft({ type, fields, lines }: ReviewDraft): DraftResult {
+export function fromDraft({ type, fields, lines, infos }: ReviewDraft): DraftResult {
   const champs: Record<string, unknown> = {};
   for (const field of SIMPLE_FIELDS[type]) {
     const value = fields[field].trim();
-    champs[field] = AMOUNTS.has(field) ? parseAmount(value) : value;
+    champs[field] =
+      value === '' && OPTIONAL_FIELDS.has(field)
+        ? null
+        : AMOUNTS.has(field)
+          ? parseAmount(value)
+          : value;
   }
-  if (type === 'recu') {
-    champs.moyenPaiement ||= null;
-  } else {
-    champs.lignes = lines.map((line) => ({
-      description: line.description.trim(),
-      quantite: parseAmount(line.quantite),
-      prixUnitaire: parseAmount(line.prixUnitaire),
-    }));
+  if (type === 'facture') {
+    // Une seule ligne laissée vide veut dire que le document n'en a pas.
+    const [only] = lines;
+    const isEmpty = lines.length === 1 && !only?.description.trim() && !only?.prixUnitaire.trim();
+    champs.lignes = isEmpty
+      ? null
+      : lines.map((line) => ({
+          description: line.description.trim(),
+          quantite: parseAmount(line.quantite),
+          prixUnitaire: parseAmount(line.prixUnitaire),
+        }));
   }
 
-  const result = DocumentDataSchema.safeParse({ type, champs });
+  const result = DocumentDataSchema.safeParse({ type, champs, infos: filled(infos) });
   if (result.success) {
     return { data: result.data, errors: null };
   }
@@ -113,6 +129,18 @@ export function fromDraft({ type, fields, lines }: ReviewDraft): DraftResult {
     );
   }
   return { data: null, errors };
+}
+
+/** Ne garde que les informations remplies : un texte vide veut dire « pas sur le document ». */
+function filled(infos: Readonly<Record<InfoField, string>>): Infos {
+  const kept: Infos = {};
+  for (const field of INFO_FIELDS) {
+    const value = infos[field].trim();
+    if (value) {
+      kept[field] = value;
+    }
+  }
+  return kept;
 }
 
 /** Accepte « 1 234,50 » comme « 1234.50 ». Rend `NaN`, refusé par le schéma, si ce n'est pas un nombre. */

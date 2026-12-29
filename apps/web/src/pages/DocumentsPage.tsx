@@ -4,28 +4,32 @@ import { Link, useSearchParams } from 'react-router';
 import { fetchDocuments } from '../api.js';
 import { ErrorMessage, Loading } from '../components/Feedback.js';
 import { Pagination } from '../components/Pagination.js';
+import { SearchBox } from '../components/SearchBox.js';
 import { StatusBadge } from '../components/StatusBadge.js';
 import { UploadZone } from '../components/UploadZone.js';
-import { formatDateTime, formatSize, STATUS_LABELS } from '../labels.js';
+import { formatAmount, formatDateTime, formatReadDate, STATUS_LABELS } from '../labels.js';
 import { isPending, REFRESH_MS } from '../refresh.js';
 
-/** Liste des documents, avec téléversement et filtre par état. */
+/** Liste des documents, avec téléversement, recherche et filtre par état. */
 export function DocumentsPage() {
-  // Le filtre vit dans l'adresse : la page peut être rechargée ou partagée telle quelle.
+  // Les filtres vivent dans l'adresse : la page peut être rechargée ou partagée telle quelle.
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
   const status = DocumentStatusSchema.nullable().catch(null).parse(params.get('etat'));
+  const text = (params.get('q') ?? '').trim().slice(0, 100);
   const documents = useQuery({
-    queryKey: ['documents', page, status],
-    queryFn: () => fetchDocuments(page, status),
+    queryKey: ['documents', page, status, text],
+    queryFn: () => fetchDocuments({ page, status, text }),
     placeholderData: keepPreviousData,
     refetchInterval: ({ state }) =>
       state.data?.items.some((item) => isPending(item.status)) ? REFRESH_MS : false,
   });
-  const goTo = (next: { page?: number; status?: string | null }) => {
-    const nextStatus = next.status === undefined ? status : next.status;
+  /** Change un filtre et garde les autres. Une nouvelle sélection repart de la première page. */
+  const goTo = (next: { page?: number; status?: string | null; text?: string }) => {
+    const filter = { status, text, ...next };
     setParams({
-      ...(nextStatus && { etat: nextStatus }),
+      ...(filter.status && { etat: filter.status }),
+      ...(filter.text && { q: filter.text }),
       ...(next.page && next.page > 1 && { page: String(next.page) }),
     });
   };
@@ -34,26 +38,32 @@ export function DocumentsPage() {
     <>
       <h1>Documents</h1>
       <UploadZone />
-      <label className="filter">
-        État
-        <select value={status ?? ''} onChange={(event) => goTo({ status: event.target.value })}>
-          <option value="">Tous</option>
-          {DocumentStatusSchema.options.map((option) => (
-            <option key={option} value={option}>
-              {STATUS_LABELS[option]}
-            </option>
+      <div className="toolbar">
+        <SearchBox value={text} onSearch={(next) => goTo({ text: next })} />
+        <div className="chips" role="group" aria-label="État">
+          {[null, ...DocumentStatusSchema.options].map((option) => (
+            <button
+              key={option ?? 'tous'}
+              type="button"
+              aria-pressed={option === status}
+              onClick={() => goTo({ status: option })}
+            >
+              {option ? STATUS_LABELS[option] : 'Tous'}
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+      </div>
       {documents.isError ? (
         <ErrorMessage error={documents.error} onRetry={() => void documents.refetch()} />
       ) : !documents.data ? (
         <Loading>Chargement des documents…</Loading>
       ) : documents.data.items.length === 0 ? (
         <p className="empty">
-          {status
-            ? 'Aucun document dans cet état.'
-            : 'Aucun document pour l’instant. Dépose un premier fichier ci-dessus.'}
+          {text
+            ? `Aucun document ne correspond à « ${text} ».`
+            : status
+              ? 'Aucun document dans cet état.'
+              : 'Aucun document pour l’instant. Dépose un premier fichier ci-dessus.'}
         </p>
       ) : (
         <>
@@ -65,31 +75,47 @@ export function DocumentsPage() {
   );
 }
 
+/** Tableau sur un écran large, cartes sur un écran étroit : `data-label` remplace alors l'en-tête. */
 function DocumentTable({ items }: { items: readonly DocumentSummary[] }) {
   return (
-    <div className="scroll">
-      <table>
+    <div className="table-fit">
+      <table className="documents">
         <thead>
           <tr>
-            <th scope="col">Fichier</th>
-            <th scope="col">État</th>
-            <th scope="col">Reçu le</th>
+            <th scope="col">Document</th>
+            <th scope="col">Client</th>
+            <th scope="col">Date</th>
+            <th scope="col">Échéance</th>
             <th scope="col" className="number">
-              Taille
+              Total
             </th>
+            <th scope="col">État</th>
           </tr>
         </thead>
         <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <Link to={`/documents/${item.id}`}>{item.filename}</Link>
+          {items.map(({ id, filename, status, createdAt, apercu }) => (
+            <tr key={id} className={isPending(status) ? 'pending' : undefined}>
+              <td className="main-cell">
+                <Link to={`/documents/${id}`} className="cover">
+                  {filename}
+                </Link>
+                <span className="muted">
+                  {apercu.fournisseur ?? `Reçu le ${formatDateTime(createdAt)}`}
+                </span>
               </td>
-              <td>
-                <StatusBadge status={item.status} />
+              <td data-label="Client">{apercu.client}</td>
+              <td data-label="Date" className="day">
+                {apercu.date && formatReadDate(apercu.date)}
               </td>
-              <td>{formatDateTime(item.createdAt)}</td>
-              <td className="number">{formatSize(item.sizeBytes)}</td>
+              <td data-label="Échéance" className="day">
+                {apercu.echeance && formatReadDate(apercu.echeance)}
+              </td>
+              <td data-label="Total" className="number total">
+                {apercu.total !== null && formatAmount(apercu.total, apercu.devise)}
+              </td>
+              <td className="status-cell">
+                <StatusBadge status={status} />
+              </td>
             </tr>
           ))}
         </tbody>

@@ -27,6 +27,29 @@ test('un document cohérent est lu puis validé sans intervention', async ({ pag
   await expect(page.getByText('demo-simule')).toBeVisible();
 });
 
+test('un document lu se retrouve par son fournisseur, sur un téléphone aussi', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const name = await upload(page, 'facture');
+  const card = page.getByRole('row').filter({ hasText: name });
+  await expect(card.getByText('Validé')).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('link', { name }).click();
+
+  await expect(page.getByRole('heading', { name: 'Paiement et période' })).toBeVisible();
+  await expect(page.getByText('Net 30 jours')).toBeVisible();
+  await page.getByRole('button', { name: 'Original' }).click();
+  await expect(page.getByTitle(`Aperçu de ${name}`)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Fournisseurs' }).click();
+  await expect(page.getByRole('heading', { name: 'Fournisseurs' })).toBeVisible();
+  await page.getByRole('listitem').getByRole('link').first().click();
+  await expect(page).toHaveURL(/\?q=/);
+  await expect(page.getByLabel('Chercher un document')).not.toHaveValue('');
+  await expect(page.getByRole('row').first()).toBeVisible();
+
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+});
+
 test('un document incohérent est corrigé puis validé par une personne', async ({ page }) => {
   const name = await upload(page, 'incoherent');
   await expect(page.getByRole('row').filter({ hasText: name }).getByText('À vérifier')).toBeVisible(
@@ -44,9 +67,8 @@ test('un document incohérent est corrigé puis validé par une personne', async
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page.getByRole('alert')).toContainText('restent incohérentes');
 
-  const amount = async (label: string) =>
-    Number(await page.getByLabel(label, { exact: true }).inputValue());
-  const total = (await amount('Sous-total')) + (await amount('Taxes'));
+  const amount = async (label: RegExp) => Number(await page.getByLabel(label).inputValue());
+  const total = (await amount(/^Sous-total/)) + (await amount(/^Taxes/));
   await page.getByLabel('Total', { exact: true }).fill(total.toFixed(2).replace('.', ','));
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page).toHaveURL(/\/revue$/);

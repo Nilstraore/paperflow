@@ -1,12 +1,19 @@
 import type { DocumentData, Extraction, Reason } from '@paperflow/shared';
-import { describeReason, fieldLabel } from '../labels.js';
+import {
+  describeReason,
+  fieldLabel,
+  formatAmount,
+  formatReadDate,
+  TYPE_LABELS,
+} from '../labels.js';
+import { InfoPanels } from './InfoPanels.js';
 
 interface DocumentFieldsProps {
   readonly data: DocumentData | Extraction;
   readonly reasons?: readonly Reason[];
 }
 
-/** Champs d'un document, en lecture seule. */
+/** Champs et informations d'un document, en lecture seule. */
 export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
   const { devise } = data.champs;
   const confidence: Record<string, string> = 'confiance' in data ? data.confiance : {};
@@ -17,23 +24,29 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
 
   return (
     <>
-      <dl>
+      <dl className="sheet">
         <div>
           <dt>Type</dt>
-          <dd>{data.type === 'facture' ? 'Facture' : 'Reçu'}</dd>
+          <dd>{TYPE_LABELS[data.type]}</dd>
         </div>
         {simple.map(([champ, value]) => (
           <div key={champ}>
             <dt>{fieldLabel(champ)}</dt>
             <dd>
               {value === null ? (
-                <span className="muted">Non lu</span>
+                <span className="muted">
+                  {!('confiance' in data) || confidence[champ] === 'absente'
+                    ? 'Absent du document'
+                    : 'Non lu'}
+                </span>
               ) : amounts.has(champ) ? (
                 formatAmount(Number(value), devise)
+              ) : champ === 'date' ? (
+                formatReadDate(String(value))
               ) : (
                 value
               )}
-              {confidence[champ] && confidence[champ] !== 'haute' && (
+              {confidence[champ] && !['haute', 'absente'].includes(confidence[champ]) && (
                 <span className="muted"> (confiance {confidence[champ]})</span>
               )}
               {reasons
@@ -48,7 +61,7 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
         ))}
       </dl>
       {data.type === 'facture' && data.champs.lignes && (
-        <div className="scroll">
+        <div className="scroll sheet">
           <table>
             <caption>Lignes</caption>
             <thead>
@@ -74,12 +87,7 @@ export function DocumentFields({ data, reasons = [] }: DocumentFieldsProps) {
           </table>
         </div>
       )}
+      <InfoPanels infos={data.infos} />
     </>
   );
-}
-
-/** Le code de la devise suit le montant : « $ » serait ambigu entre plusieurs pays. */
-function formatAmount(value: number, currency: string | null): string {
-  const amount = value.toLocaleString('fr-CA', { minimumFractionDigits: 2 });
-  return currency ? `${amount} ${currency}` : amount;
 }

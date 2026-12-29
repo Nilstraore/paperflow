@@ -12,6 +12,17 @@ export const DocumentStatusSchema = z.enum([
 ]);
 export type DocumentStatus = z.infer<typeof DocumentStatusSchema>;
 
+/** L'essentiel d'un document déjà lu, pour les listes. Un champ non lu vaut `null`. */
+export const DocumentOverviewSchema = z.object({
+  fournisseur: z.string().nullable(),
+  client: z.string().nullable(),
+  date: z.string().nullable(),
+  echeance: z.string().nullable(),
+  total: z.number().nullable(),
+  devise: z.string().nullable(),
+});
+export type DocumentOverview = z.infer<typeof DocumentOverviewSchema>;
+
 /** Ce que l'API montre d'un document dans une liste. */
 export const DocumentSummarySchema = z.object({
   id: z.uuid(),
@@ -20,6 +31,7 @@ export const DocumentSummarySchema = z.object({
   sizeBytes: z.number().int(),
   status: DocumentStatusSchema,
   createdAt: z.iso.datetime(),
+  apercu: DocumentOverviewSchema,
 });
 export type DocumentSummary = z.infer<typeof DocumentSummarySchema>;
 
@@ -35,6 +47,8 @@ export type DocumentPage = z.infer<typeof DocumentPageSchema>;
 /** Paramètres de `GET /documents`. Ils arrivent en texte dans l'adresse, d'où la conversion. */
 export const DocumentQuerySchema = z.object({
   status: DocumentStatusSchema.optional(),
+  /** Cherché dans le nom du fichier, du fournisseur et du client. */
+  q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });

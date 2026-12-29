@@ -14,6 +14,8 @@ import {
   type ReviewRequestInput,
   type Stats,
   StatsSchema,
+  type SupplierList,
+  SupplierListSchema,
   type UploadResponse,
   UploadResponseSchema,
 } from '@paperflow/shared';
@@ -83,12 +85,23 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return HealthResponseSchema.parse(await response.json());
 }
 
-/**
- * @param page numéro de page, à partir de 1
- * @param status ne garde que cet état
- */
-export function fetchDocuments(page: number, status: DocumentStatus | null): Promise<DocumentPage> {
-  const query = new URLSearchParams({ page: String(page), ...(status && { status }) });
+/** Ce que montre la liste des documents. */
+export interface DocumentFilter {
+  /** Numéro de page, à partir de 1. */
+  readonly page: number;
+  /** Ne garde que cet état. */
+  readonly status: DocumentStatus | null;
+  /** Texte cherché dans le fichier, le fournisseur et le client. */
+  readonly text: string;
+}
+
+/** @param filter page, état et recherche */
+export function fetchDocuments({ page, status, text }: DocumentFilter): Promise<DocumentPage> {
+  const query = new URLSearchParams({
+    page: String(page),
+    ...(status && { status }),
+    ...(text && { q: text }),
+  });
   return getJson(`/documents?${query.toString()}`, DocumentPageSchema);
 }
 
@@ -128,6 +141,11 @@ export async function reprocessDocument(id: string): Promise<void> {
 /** Lit les chiffres du tableau de bord. */
 export function fetchStats(): Promise<Stats> {
   return getJson('/stats', StatsSchema);
+}
+
+/** Lit les fournisseurs des documents validés. */
+export function fetchSuppliers(): Promise<SupplierList> {
+  return getJson('/suppliers', SupplierListSchema);
 }
 
 /** @param page numéro de page, à partir de 1 */

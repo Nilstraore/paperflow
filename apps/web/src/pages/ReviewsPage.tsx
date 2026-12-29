@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { fetchReviewQueue } from '../api.js';
 import { ErrorMessage, Loading } from '../components/Feedback.js';
 import { Pagination } from '../components/Pagination.js';
-import { describeReason, fieldLabel, formatDateTime } from '../labels.js';
+import { describeReason, fieldLabel, formatAmount, formatDateTime } from '../labels.js';
 
 /** Documents qu'une personne doit vérifier, du plus ancien au plus récent. */
 export function ReviewsPage() {
@@ -29,13 +29,22 @@ export function ReviewsPage() {
         </p>
       ) : (
         <>
-          <ul className="queue">
+          <ul className="queue cards">
             {queue.data.items.map((item) => (
-              <li key={item.id}>
-                <div>
-                  <Link to={`/documents/${item.id}`}>{item.filename}</Link>
-                  <span className="muted"> reçu le {formatDateTime(item.createdAt)}</span>
-                </div>
+              <li key={item.id} className="card">
+                <h2>
+                  <Link to={`/documents/${item.id}`} className="cover">
+                    {item.filename}
+                  </Link>
+                </h2>
+                {item.apercu.fournisseur && (
+                  <p>
+                    {item.apercu.fournisseur}
+                    {item.apercu.total !== null &&
+                      `, ${formatAmount(item.apercu.total, item.apercu.devise)}`}
+                  </p>
+                )}
+                <p className="muted">Reçu le {formatDateTime(item.createdAt)}</p>
                 <ul className="marks">
                   {item.reasons.map(({ champ, code }) => (
                     <li key={`${champ}-${code}`} className="mark">

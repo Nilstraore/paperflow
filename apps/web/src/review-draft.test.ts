@@ -1,6 +1,6 @@
 import type { Extraction } from '@paperflow/shared';
 import { describe, expect, it } from 'vitest';
-import { fromDraft, type ReviewDraft, toDraft } from './review-draft.js';
+import { emptyLine, fromDraft, type ReviewDraft, toDraft } from './review-draft.js';
 
 const EXTRACTION = {
   type: 'facture',
@@ -41,7 +41,7 @@ describe('Formulaire de revue', () => {
   });
 
   it.each([
-    ['numero', ''],
+    ['fournisseur', ''],
     ['date', '02/04/2026'],
     ['devise', 'dollars'],
     ['total', ''],
@@ -52,6 +52,20 @@ describe('Formulaire de revue', () => {
 
     expect(data).toBeNull();
     expect(Object.keys(errors ?? {})).toEqual([field]);
+  });
+
+  it('accepte un contrat sans numéro, sous-total, taxes ni lignes', () => {
+    const { data } = fromDraft({
+      ...draft({ numero: '', sousTotal: ' ', taxes: '' }),
+      lines: [emptyLine()],
+    });
+
+    expect(data?.champs).toMatchObject({
+      numero: null,
+      sousTotal: null,
+      taxes: null,
+      lignes: null,
+    });
   });
 
   it('désigne la ligne incomplète', () => {
@@ -76,6 +90,17 @@ describe('Formulaire de revue', () => {
         total: 100,
         moyenPaiement: null,
       },
+      infos: {},
+    });
+  });
+
+  it('garde les informations remplies et oublie les autres', () => {
+    const infos = { clientNom: ' Client Fictif ', echeance: '' };
+    const initial = toDraft({ ...EXTRACTION, infos });
+
+    expect(initial.infos).toMatchObject({ ...infos, commande: '' });
+    expect(fromDraft({ ...draft(), infos: initial.infos }).data?.infos).toEqual({
+      clientNom: 'Client Fictif',
     });
   });
 });

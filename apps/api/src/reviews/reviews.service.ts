@@ -4,6 +4,7 @@ import {
   type DocumentData,
   type DocumentQuery,
   type Extraction,
+  INFO_FIELDS,
   type Reason,
   REASON_LABELS,
   type ReviewQueue,
@@ -15,7 +16,7 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { CLOCK, type Clock, localDate } from '../config/clock.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { changeStatus } from '../documents/document-status.js';
-import { reasonsOf, toSummary } from '../documents/document-view.js';
+import { overviewColumns, reasonsOf, toSummary } from '../documents/document-view.js';
 import { ApiError } from '../errors/api-error.js';
 
 /** File de revue et décisions des réviseurs. */
@@ -38,7 +39,7 @@ export class ReviewsService {
    * @param query pagination, déjà validée
    * @returns les documents à vérifier, du plus ancien au plus récent
    */
-  async queue({ page, pageSize }: Omit<DocumentQuery, 'status'>): Promise<ReviewQueue> {
+  async queue({ page, pageSize }: Pick<DocumentQuery, 'page' | 'pageSize'>): Promise<ReviewQueue> {
     const where = { status: 'NEEDS_REVIEW' as const };
     const [documents, total] = await this.prisma.$transaction([
       this.prisma.document.findMany({
@@ -119,6 +120,9 @@ export class ReviewsService {
           comment: comment ?? null,
         },
       });
+      if (data) {
+        await tx.document.update({ where: { id: documentId }, data: overviewColumns(data) });
+      }
     });
     this.logger.log(`Document ${documentId} : revue terminée (${decision})`);
   }
@@ -132,7 +136,13 @@ export class ReviewsService {
 /** Noms des champs que le réviseur a changés. Tous, si rien n'avait pu être lu. */
 function changedFields(before: Extraction | null, after: DocumentData): string[] {
   const read: Record<string, unknown> = before?.type === after.type ? before.champs : {};
-  return Object.entries(after.champs)
+  const champs = Object.entries(after.champs)
     .filter(([champ, value]) => !isDeepStrictEqual(read[champ], value))
     .map(([champ]) => champ);
+  const { infos } = after;
+  // Un texte vide et une information non envoyée veulent dire la même chose : absente du document.
+  const changedInfos = infos
+    ? INFO_FIELDS.filter((field) => (before?.infos?.[field] || '') !== (infos[field] || ''))
+    : [];
+  return [...champs, ...changedInfos];
 }

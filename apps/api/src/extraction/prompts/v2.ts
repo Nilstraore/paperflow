@@ -3,8 +3,7 @@ import type { Prompt } from './prompt.js';
 /**
  * Deuxième version : cas ambigus tranchés, et exemples.
  *
- * Elle repose sur des hypothèses, pas encore sur des erreurs observées. v1 reste la version par défaut
- * tant qu'une évaluation n'a pas montré que v2 lit mieux (voir `docs/evaluation.md`).
+ * Elle repose sur des hypothèses, pas sur des erreurs observées (voir `docs/evaluation.md`).
  */
 export const PROMPT_V2: Prompt = {
   version: 'v2',
