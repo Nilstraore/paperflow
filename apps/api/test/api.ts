@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { APP_CONFIG, loadConfig } from '../src/config/app-config.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { ProcessingModule } from '../src/jobs/processing.module.js';
+import { configureHttp } from '../src/security/configure-http.js';
 import { createTestDatabase } from './database.js';
 
 /** API complète, avec sa propre base et son propre dossier de stockage. */
@@ -33,9 +34,18 @@ export async function startTestApi(
   const uploadDir = await mkdtemp(join(tmpdir(), 'paperflow-uploads-'));
   const builder = Test.createTestingModule({ imports: [AppModule, ProcessingModule] })
     .overrideProvider(APP_CONFIG)
-    .useValue(loadConfig({ DATABASE_URL: database.url, UPLOAD_DIR: uploadDir, ...env }));
+    .useValue(
+      loadConfig({
+        DATABASE_URL: database.url,
+        UPLOAD_DIR: uploadDir,
+        // Les tests envoient beaucoup de fichiers en peu de temps.
+        UPLOADS_PER_MINUTE: '1000',
+        ...env,
+      }),
+    );
   const module = await customize(builder).compile();
   const app = module.createNestApplication<INestApplication<Server>>({ logger: false });
+  configureHttp(app);
   await app.init();
 
   return {

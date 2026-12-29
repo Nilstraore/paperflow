@@ -1,9 +1,19 @@
 import { ConsoleLogger, type LoggerService } from '@nestjs/common';
 import type { AppConfig } from './config/app-config.js';
+import { currentContext } from './request-context.js';
+
+/** Ajoute à chaque ligne l'identifiant de la requête ou du document en cours. */
+class ContextLogger extends ConsoleLogger {
+  protected override getJsonLogObject(
+    ...args: Parameters<ConsoleLogger['getJsonLogObject']>
+  ): ReturnType<ConsoleLogger['getJsonLogObject']> {
+    return { ...super.getJsonLogObject(...args), ...currentContext() };
+  }
+}
 
 /** Crée le journal structuré (une ligne JSON par événement) commun à l'API et au worker. */
 export function createLogger(): LoggerService {
-  return new ConsoleLogger({ json: true });
+  return new ContextLogger({ json: true });
 }
 
 /**

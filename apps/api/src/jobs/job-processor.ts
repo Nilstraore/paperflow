@@ -1,9 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { CostGuard } from '../costs/cost-guard.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { changeStatus } from '../documents/document-status.js';
 import { ExtractionService } from '../extraction/extraction.service.js';
 import { LlmError } from '../llm/llm-client.js';
+import { runWithContext } from '../request-context.js';
 import { type ClaimedJob, JobLostError, JobQueue } from './job-queue.js';
 
 const FIRST_DELAY_SECONDS = 5;
@@ -18,27 +20,36 @@ export class JobProcessor {
    * @param prisma accès à la base
    * @param queue file d'attente
    * @param extraction extraction des champs
+   * @param costs plafond de dépense
    * @param config limites de tentatives et de durée
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: JobQueue,
     private readonly extraction: ExtractionService,
+    private readonly costs: CostGuard,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   /**
-   * Prend un traitement et l'exécute jusqu'au bout. Une erreur est enregistrée, jamais propagée.
+   * Prend un traitement et l'exécute jusqu'au bout. Ne prend rien si le plafond de coût est atteint. Une erreur est enregistrée, jamais propagée.
    *
-   * @returns faux si la file était vide
+   * @returns faux si rien n'a été traité
    * @throws Error seulement si la base est injoignable
    */
   async runNext(): Promise<boolean> {
+    if (!(await this.costs.allows())) {
+      return false;
+    }
     const job = await this.queue.claim();
     if (!job) {
       return false;
     }
+    await runWithContext({ documentId: job.documentId }, () => this.process(job));
+    return true;
+  }
 
+  private async process(job: ClaimedJob): Promise<void> {
     const renewal = setInterval(
       () => {
         this.queue.renew(job).catch(() => {
@@ -54,7 +65,6 @@ export class JobProcessor {
     } finally {
       clearInterval(renewal);
     }
-    return true;
   }
 
   private async execute(job: ClaimedJob): Promise<void> {

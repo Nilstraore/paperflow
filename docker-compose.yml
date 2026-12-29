@@ -12,6 +12,11 @@ x-app-environment: &app-environment
   MAX_EXTRACTION_ATTEMPTS: ${MAX_EXTRACTION_ATTEMPTS:-2}
   MAX_JOB_ATTEMPTS: ${MAX_JOB_ATTEMPTS:-3}
   JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-60}
+  DAILY_COST_LIMIT_USD: ${DAILY_COST_LIMIT_USD:-5}
+  API_TOKEN: ${API_TOKEN:-}
+  UPLOADS_PER_MINUTE: ${UPLOADS_PER_MINUTE:-30}
+  RETENTION_DAYS: ${RETENTION_DAYS:-90}
+  EVAL_REPORTS_DIR: /app/eval/reports
   AMOUNT_TOLERANCE: ${AMOUNT_TOLERANCE:-0.01}
   REVIEW_CONFIDENCE: ${REVIEW_CONFIDENCE:-faible}
   BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-America/Toronto}
@@ -158,6 +163,7 @@ services:
     profiles: [prod]
     volumes:
       - uploads:/data/uploads
+      - ./eval/reports:/app/eval/reports:ro
     build:
       context: .
       dockerfile: apps/api/Dockerfile

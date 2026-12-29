@@ -25,6 +25,15 @@ export interface AppConfig {
   readonly maxJobAttempts: number;
   /** Sans nouvelles pendant ce délai, un traitement est repris par un autre worker. */
   readonly jobTimeoutSeconds: number;
+  /** Les traitements s'arrêtent jusqu'au lendemain à cette dépense. */
+  readonly dailyCostLimitUsd: number;
+  /** Jeton demandé par l'API. Vide : aucune protection. Ne doit jamais être journalisé. */
+  readonly apiToken: string;
+  readonly uploadsPerMinute: number;
+  /** Les documents plus anciens sont supprimés par `npm run purge`. */
+  readonly retentionDays: number;
+  /** Dossier des rapports d'évaluation, lu par le tableau de bord. */
+  readonly reportsDir: string;
   /** Règles d'envoi en revue. */
   readonly review: {
     readonly amountTolerance: number;
@@ -55,6 +64,15 @@ const EnvSchema = z.object({
   MAX_EXTRACTION_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
   MAX_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
+  DAILY_COST_LIMIT_USD: z.coerce.number().min(0).default(5),
+  API_TOKEN: z
+    .string()
+    .trim()
+    .default('')
+    .refine((token) => token === '' || token.length >= 16, '16 caractères au moins'),
+  UPLOADS_PER_MINUTE: z.coerce.number().int().min(1).default(30),
+  RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
+  EVAL_REPORTS_DIR: z.string().min(1).default('../../eval/reports'),
   AMOUNT_TOLERANCE: z.coerce.number().min(0).max(1).default(0.01),
   REVIEW_CONFIDENCE: z.enum(['aucune', 'faible', 'moyenne']).default('faible'),
   BUSINESS_TIMEZONE: z
@@ -100,6 +118,11 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     maxExtractionAttempts: values.MAX_EXTRACTION_ATTEMPTS,
     maxJobAttempts: values.MAX_JOB_ATTEMPTS,
     jobTimeoutSeconds: values.JOB_TIMEOUT_SECONDS,
+    dailyCostLimitUsd: values.DAILY_COST_LIMIT_USD,
+    apiToken: values.API_TOKEN,
+    uploadsPerMinute: values.UPLOADS_PER_MINUTE,
+    retentionDays: values.RETENTION_DAYS,
+    reportsDir: values.EVAL_REPORTS_DIR,
     review: {
       amountTolerance: values.AMOUNT_TOLERANCE,
       confidenceThreshold: values.REVIEW_CONFIDENCE,

@@ -1,9 +1,11 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { HealthResponse } from '@paperflow/shared';
 import type { Response } from 'express';
+import { Public } from '../security/api-token.guard.js';
 import { HealthService } from './health.service.js';
 
 /** Expose l'état de l'application. */
+@Public()
 @Controller('health')
 export class HealthController {
   /** @param health service qui calcule l'état */

@@ -109,8 +109,9 @@ try {
     for (const { filename, data, review } of DOCUMENTS) {
       const file = await renderDemoPdf(data);
       const { id } = await app.get(DocumentsService).upload(filename, file);
-      await app.get(JobProcessor).runNext();
-      if (review) {
+      // Rien n'est traité si le plafond de coût est nul : le document reste alors en attente.
+      const wasRead = await app.get(JobProcessor).runNext();
+      if (review && wasRead) {
         const reviewer = 'Réviseur de démonstration';
         await app
           .get(ReviewsService)
