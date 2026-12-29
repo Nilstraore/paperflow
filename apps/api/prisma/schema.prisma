@@ -34,12 +34,21 @@ model Document {
   storagePath String
   status      DocumentStatus @default(UPLOADED)
   createdAt   DateTime       @default(now())
+  /// Copie de la dernière lecture, ou de la correction d'un réviseur, pour lister, chercher et
+  /// additionner sans relire le JSON. Vide tant que rien n'est lu.
+  supplier     String?
+  /// Texte et non date : le document peut imprimer une date impossible.
+  documentDate String?
+  total        Decimal?       @db.Decimal(18, 4)
+  currency     String?
+  infos        Json?
   extractions Extraction[]
   reviews     Review[]
   events      AuditEvent[]
   jobs        Job[]
 
   @@index([status])
+  @@index([supplier])
 }
 
 model Extraction {

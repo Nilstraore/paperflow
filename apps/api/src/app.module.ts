@@ -7,10 +7,18 @@ import { HealthModule } from './health/health.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { ApiTokenGuard } from './security/api-token.guard.js';
 import { StatsModule } from './stats/stats.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
 
 /** Module racine de l'API. */
 @Module({
-  imports: [ConfigModule, HealthModule, DocumentsModule, ReviewsModule, StatsModule],
+  imports: [
+    ConfigModule,
+    HealthModule,
+    DocumentsModule,
+    ReviewsModule,
+    StatsModule,
+    SuppliersModule,
+  ],
   providers: [
     { provide: APP_FILTER, useClass: ApiErrorFilter },
     { provide: APP_GUARD, useClass: ApiTokenGuard },

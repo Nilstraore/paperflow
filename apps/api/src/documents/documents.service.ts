@@ -95,11 +95,11 @@ export class DocumentsService {
   }
 
   /**
-   * @param query filtre et pagination, déjà validés
+   * @param query filtre, recherche et pagination, déjà validés
    * @returns une page de documents, du plus récent au plus ancien
    */
-  async list({ status, page, pageSize }: DocumentQuery): Promise<DocumentPage> {
-    const where = status ? { status } : {};
+  async list({ status, q, page, pageSize }: DocumentQuery): Promise<DocumentPage> {
+    const where = { ...(status && { status }), ...(q && { OR: matching(q) }) };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.document.findMany({
         where,
@@ -201,9 +201,26 @@ export class DocumentsService {
   }
 }
 
+/** Cherche un texte, sans tenir compte des majuscules, dans le fichier, le fournisseur ou le client. */
+function matching(text: string): Prisma.DocumentWhereInput[] {
+  // `%` et `_` ont un sens spécial dans LIKE : ici, ce sont des caractères ordinaires.
+  const literal = text.replace(/[\\%_]/g, '\\$&');
+  const contains = { contains: literal, mode: 'insensitive' as const };
+  return [
+    { filename: contains },
+    { supplier: contains },
+    { infos: { path: ['clientNom'], string_contains: literal, mode: 'insensitive' } },
+  ];
+}
+
 /** Un document validé automatiquement a tous ses champs : seule la confiance est à retirer. */
 function withoutConfidence(extraction: Extraction | null): DocumentData | null {
   return (
-    extraction && DocumentDataSchema.parse({ type: extraction.type, champs: extraction.champs })
+    extraction &&
+    DocumentDataSchema.parse({
+      type: extraction.type,
+      champs: extraction.champs,
+      infos: extraction.infos,
+    })
   );
 }

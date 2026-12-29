@@ -93,7 +93,35 @@ describe('/documents', () => {
       expect((filtered.body as DocumentPage).items.map((item) => item.id)).toEqual([third.id]);
     });
 
-    it.each(['status=INCONNU', 'page=0', 'pageSize=1000', 'page=abc'])(
+    it.each([
+      ['le fichier, sans tenir compte des majuscules', 'FACTURE-A', 1],
+      ['le fournisseur', 'papeterie', 1],
+      ['le client', 'awa', 1],
+      ['un caractère spécial de LIKE, pris tel quel', '%', 0],
+      ['rien de connu', 'introuvable', 0],
+    ])('cherche dans %s', async (_case, text, expected) => {
+      const { id } = (await upload(pdf('a'), 'facture-a.pdf')).body as UploadResponse;
+      await upload(pdf('b'), 'autre.pdf');
+      await api.prisma.document.update({
+        where: { id },
+        data: { supplier: 'Papeterie Exemple', total: 74.75, infos: { clientNom: 'Awa Exemple' } },
+      });
+
+      const response = await request(api.server).get('/documents').query({ q: text });
+      const { items, total } = response.body as DocumentPage;
+
+      expect(total).toBe(expected);
+      if (expected === 1) {
+        expect(items[0]?.apercu).toMatchObject({
+          fournisseur: 'Papeterie Exemple',
+          client: 'Awa Exemple',
+          total: 74.75,
+          echeance: null,
+        });
+      }
+    });
+
+    it.each(['status=INCONNU', 'page=0', 'pageSize=1000', 'page=abc', `q=${'a'.repeat(101)}`])(
       'refuse le paramètre invalide %s',
       async (query) => {
         const response = await request(api.server).get(`/documents?${query}`);
@@ -109,6 +137,7 @@ describe('/documents', () => {
 
       expect(response.status).toBe(200);
       expect(Object.keys(response.body as object).sort()).toEqual([
+        'apercu',
         'attempts',
         'createdAt',
         'data',
