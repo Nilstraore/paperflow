@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { AppModule } from '../src/app.module.js';
 import { APP_CONFIG, loadConfig } from '../src/config/app-config.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { ExtractionModule } from '../src/extraction/extraction.module.js';
 import { createTestDatabase } from './database.js';
 
 /** API complète, avec sa propre base et son propre dossier de stockage. */
@@ -22,14 +23,18 @@ export interface TestApi {
  * Démarre l'API pour un fichier de tests.
  *
  * @param env variables d'environnement à ajouter ou à remplacer
+ * @param customize remplace des dépendances avant le démarrage
  */
-export async function startTestApi(env: Record<string, string> = {}): Promise<TestApi> {
+export async function startTestApi(
+  env: Record<string, string> = {},
+  customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
+): Promise<TestApi> {
   const database = await createTestDatabase();
   const uploadDir = await mkdtemp(join(tmpdir(), 'paperflow-uploads-'));
-  const module = await Test.createTestingModule({ imports: [AppModule] })
+  const builder = Test.createTestingModule({ imports: [AppModule, ExtractionModule] })
     .overrideProvider(APP_CONFIG)
-    .useValue(loadConfig({ DATABASE_URL: database.url, UPLOAD_DIR: uploadDir, ...env }))
-    .compile();
+    .useValue(loadConfig({ DATABASE_URL: database.url, UPLOAD_DIR: uploadDir, ...env }));
+  const module = await customize(builder).compile();
   const app = module.createNestApplication<INestApplication<Server>>({ logger: false });
   await app.init();
 

@@ -6,6 +6,10 @@ x-app-environment: &app-environment
   DATABASE_URL: postgresql://${POSTGRES_USER:-paperflow}:${POSTGRES_PASSWORD:-paperflow}@db:5432/${POSTGRES_DB:-paperflow}
   LLM_MODE: ${LLM_MODE:-mock}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-6}
+  CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
+  PROMPT_VERSION: ${PROMPT_VERSION:-v1}
+  MAX_EXTRACTION_ATTEMPTS: ${MAX_EXTRACTION_ATTEMPTS:-2}
   UPLOAD_DIR: /data/uploads
   MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
 

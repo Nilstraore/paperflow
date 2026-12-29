@@ -1,5 +1,7 @@
 import type { HealthResponse } from '@paperflow/shared';
 import { z } from 'zod';
+import { PROMPT_VERSIONS, type PromptVersion } from '../extraction/prompts/index.js';
+import { type Effort, EFFORTS } from '../llm/anthropic-llm-client.js';
 
 /** Jeton d'injection de la configuration : une interface n'existe plus à l'exécution. */
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -14,6 +16,11 @@ export interface AppConfig {
   readonly mode: HealthResponse['mode'];
   /** Vrai si le mode réel est demandé sans clé : l'application est alors restée en mode démo. */
   readonly missingApiKey: boolean;
+  /** Réglages de l'API Claude. La clé ne doit jamais être journalisée. */
+  readonly claude: { readonly apiKey: string; readonly model: string; readonly effort: Effort };
+  readonly promptVersion: PromptVersion;
+  /** Nombre total d'essais, premier compris. */
+  readonly maxExtractionAttempts: number;
 }
 
 const EnvSchema = z.object({
@@ -23,6 +30,10 @@ const EnvSchema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().positive().max(20).default(10),
   LLM_MODE: z.enum(['mock', 'anthropic']).default('mock'),
   ANTHROPIC_API_KEY: z.string().trim().default(''),
+  CLAUDE_MODEL: z.string().min(1).default('claude-opus-5-6'),
+  CLAUDE_EFFORT: z.enum(EFFORTS).default('medium'),
+  PROMPT_VERSION: z.enum(PROMPT_VERSIONS).default('v1'),
+  MAX_EXTRACTION_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
 });
 
 /**
@@ -42,17 +53,23 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     throw new Error(`Configuration invalide, vérifie le fichier .env :\n${problems.join('\n')}`);
   }
 
-  const { PORT, DATABASE_URL, UPLOAD_DIR, MAX_UPLOAD_MB, LLM_MODE, ANTHROPIC_API_KEY } =
-    result.data;
-  const wantsRealMode = LLM_MODE === 'anthropic';
-  const hasApiKey = ANTHROPIC_API_KEY !== '';
+  const values = result.data;
+  const wantsRealMode = values.LLM_MODE === 'anthropic';
+  const hasApiKey = values.ANTHROPIC_API_KEY !== '';
 
   return {
-    port: PORT,
-    databaseUrl: DATABASE_URL,
-    uploadDir: UPLOAD_DIR,
-    maxUploadBytes: Math.round(MAX_UPLOAD_MB * 1024 * 1024),
+    port: values.PORT,
+    databaseUrl: values.DATABASE_URL,
+    uploadDir: values.UPLOAD_DIR,
+    maxUploadBytes: Math.round(values.MAX_UPLOAD_MB * 1024 * 1024),
     mode: wantsRealMode && hasApiKey ? 'real' : 'demo',
     missingApiKey: wantsRealMode && !hasApiKey,
+    claude: {
+      apiKey: values.ANTHROPIC_API_KEY,
+      model: values.CLAUDE_MODEL,
+      effort: values.CLAUDE_EFFORT,
+    },
+    promptVersion: values.PROMPT_VERSION,
+    maxExtractionAttempts: values.MAX_EXTRACTION_ATTEMPTS,
   };
 }
