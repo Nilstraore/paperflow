@@ -1,0 +1,14 @@
+.git
+.github
+**/node_modules
+**/dist
+**/generated
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+uploads
+
+# Aucun secret ne doit entrer dans une image.
+**/.env
+**/.env.*
+!.env.example
