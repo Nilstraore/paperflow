@@ -109,6 +109,7 @@ describe('/documents', () => {
 
       expect(response.status).toBe(200);
       expect(Object.keys(response.body as object).sort()).toEqual([
+        'attempts',
         'createdAt',
         'filename',
         'id',

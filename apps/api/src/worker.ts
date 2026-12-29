@@ -10,4 +10,4 @@ const app = await NestFactory.createApplicationContext(WorkerModule, { logger })
 
 app.enableShutdownHooks();
 logMode(logger, app.get<AppConfig>(APP_CONFIG));
-logger.log('Worker prêt. Aucun traitement avant le jalon J3.');
+logger.log('Worker prêt.');

@@ -1,15 +1,19 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type {
+  DocumentDetail,
   DocumentPage,
   DocumentQuery,
   DocumentSummary,
+  ExtractionAttemptView,
   UploadResponse,
 } from '@paperflow/shared';
 import { createHash } from 'node:crypto';
-import { type Document, Prisma } from '../../generated/prisma/client.js';
+import { type Document, type Extraction, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { ApiError } from '../errors/api-error.js';
+import { JobQueue } from '../jobs/job-queue.js';
 import { FileStorage } from '../storage/file-storage.js';
+import { changeStatus } from './document-status.js';
 import { detectMimeType } from './file-type.js';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -22,10 +26,12 @@ export class DocumentsService {
   /**
    * @param prisma accès à la base
    * @param storage stockage des fichiers
+   * @param queue file de traitement
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: FileStorage,
+    private readonly queue: JobQueue,
   ) {}
 
   /**
@@ -54,16 +60,20 @@ export class DocumentsService {
 
     const storagePath = await this.storage.save(content);
     try {
-      const document = await this.prisma.document.create({
-        data: {
-          filename,
-          mimeType,
-          sizeBytes: content.length,
-          sha256,
-          storagePath,
-          // Écriture imbriquée : le document et sa trace d'audit sont créés ensemble ou pas du tout.
-          events: { create: { action: 'DOCUMENT_UPLOADED', actor: 'system' } },
-        },
+      // Le document, sa trace d'audit et sa place dans la file sont créés ensemble ou pas du tout.
+      const document = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.document.create({
+          data: {
+            filename,
+            mimeType,
+            sizeBytes: content.length,
+            sha256,
+            storagePath,
+            events: { create: { action: 'DOCUMENT_UPLOADED', actor: 'system' } },
+          },
+        });
+        await this.queue.enqueue(tx, created.id);
+        return created;
       });
       this.logger.log(`Document ${document.id} reçu`);
       return { id: document.id, status: document.status, duplicate: false };
@@ -102,11 +112,30 @@ export class DocumentsService {
 
   /**
    * @param id identifiant du document
-   * @returns le document
+   * @returns le document et l'historique de ses extractions
    * @throws ApiError 404 s'il n'existe pas
    */
-  async get(id: string): Promise<DocumentSummary> {
-    return toSummary(await this.find(id));
+  async get(id: string): Promise<DocumentDetail> {
+    const document = await this.find(id);
+    const extractions = await this.prisma.extraction.findMany({
+      where: { documentId: id },
+      orderBy: { createdAt: 'desc' },
+    });
+    return { ...toSummary(document), attempts: extractions.map(toAttempt) };
+  }
+
+  /**
+   * Remet un document en file, à la demande explicite d'une personne.
+   *
+   * @param id identifiant du document
+   * @throws ApiError 404 s'il n'existe pas, 409 s'il est déjà en file ou en cours de traitement
+   */
+  async reprocess(id: string): Promise<void> {
+    await this.find(id);
+    await this.prisma.$transaction(async (tx) => {
+      await changeStatus(tx, id, 'UPLOADED', { action: 'REPROCESS_REQUESTED', actor: 'system' });
+      await this.queue.enqueue(tx, id);
+    });
   }
 
   /**
@@ -132,4 +161,22 @@ export class DocumentsService {
 function toSummary(document: Document): DocumentSummary {
   const { id, filename, mimeType, sizeBytes, status, createdAt } = document;
   return { id, filename, mimeType, sizeBytes, status, createdAt: createdAt.toISOString() };
+}
+
+/** Prépare un essai pour l'affichage. La réponse brute du modèle reste en base. */
+function toAttempt(extraction: Extraction): ExtractionAttemptView {
+  return {
+    id: extraction.id,
+    attempt: extraction.attempt,
+    model: extraction.model,
+    promptVersion: extraction.promptVersion,
+    valid: extraction.valid,
+    parsed: extraction.parsed as ExtractionAttemptView['parsed'],
+    errors: (extraction.errors ?? []) as string[],
+    inputTokens: extraction.inputTokens,
+    outputTokens: extraction.outputTokens,
+    costUsd: extraction.costUsd.toNumber(),
+    latencyMs: extraction.latencyMs,
+    createdAt: extraction.createdAt.toISOString(),
+  };
 }

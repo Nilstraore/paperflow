@@ -10,6 +10,8 @@ x-app-environment: &app-environment
   CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
   PROMPT_VERSION: ${PROMPT_VERSION:-v1}
   MAX_EXTRACTION_ATTEMPTS: ${MAX_EXTRACTION_ATTEMPTS:-2}
+  MAX_JOB_ATTEMPTS: ${MAX_JOB_ATTEMPTS:-3}
+  JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-60}
   UPLOAD_DIR: /data/uploads
   MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
 
@@ -42,6 +44,8 @@ x-api: &api
 
 x-worker: &worker
   init: true
+  # Laisse finir le document en cours. Au-delà, un autre worker le reprendra.
+  stop_grace_period: 30s
   environment: *app-environment
   depends_on: *needs-database
   healthcheck:

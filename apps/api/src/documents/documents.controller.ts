@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   Post,
@@ -12,10 +13,10 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  type DocumentDetail,
   type DocumentPage,
   type DocumentQuery,
   DocumentQuerySchema,
-  type DocumentSummary,
   type UploadResponse,
 } from '@paperflow/shared';
 import type { Response } from 'express';
@@ -75,11 +76,23 @@ export class DocumentsController {
    * `GET /documents/:id`.
    *
    * @param id identifiant du document
-   * @returns le document
+   * @returns le document et l'historique de ses extractions
    */
   @Get(':id')
-  get(@Param('id', idPipe) id: string): Promise<DocumentSummary> {
+  get(@Param('id', idPipe) id: string): Promise<DocumentDetail> {
     return this.documents.get(id);
+  }
+
+  /**
+   * `POST /documents/:id/reprocess` : relance l'extraction.
+   *
+   * @param id identifiant du document
+   * @throws ApiError 409 si le document est déjà en file ou en cours de traitement
+   */
+  @Post(':id/reprocess')
+  @HttpCode(HttpStatus.ACCEPTED)
+  reprocess(@Param('id', idPipe) id: string): Promise<void> {
+    return this.documents.reprocess(id);
   }
 
   /**

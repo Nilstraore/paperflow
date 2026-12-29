@@ -43,31 +43,6 @@ export class ExtractionService {
   ) {}
 
   /**
-   * Traite un document de bout en bout : état PROCESSING, extraction, puis verdict.
-   *
-   * @param documentId document à traiter
-   * @throws LlmError si le modèle n'a pas pu répondre : le document reste alors en PROCESSING
-   */
-  async process(documentId: string): Promise<void> {
-    await this.prisma.$transaction((tx) => this.begin(tx, documentId));
-    const outcome = await this.extract(documentId);
-    await this.prisma.$transaction((tx) => this.conclude(tx, documentId, outcome));
-  }
-
-  /**
-   * Marque le début du traitement.
-   *
-   * @param tx transaction en cours
-   * @param documentId document à traiter
-   */
-  begin(tx: Prisma.TransactionClient, documentId: string): Promise<void> {
-    return changeStatus(tx, documentId, 'PROCESSING', {
-      action: 'PROCESSING_STARTED',
-      actor: 'system',
-    });
-  }
-
-  /**
    * Interroge le modèle et enregistre chaque essai, sans changer l'état du document.
    *
    * @param documentId document à lire
