@@ -10,7 +10,7 @@ export function createLogger(): LoggerService {
  * Annonce le mode au démarrage, et prévient si la clé API manque.
  *
  * @param logger journal de destination
- * @param config configuration validée ; la clé n'y figure pas et ne peut donc pas être journalisée
+ * @param config configuration validée, dont seul le mode est journalisé
  */
 export function logMode(logger: LoggerService, config: AppConfig): void {
   logger.log(`Mode : ${config.mode === 'real' ? 'réel (API Claude)' : 'démo (données simulées)'}`);
