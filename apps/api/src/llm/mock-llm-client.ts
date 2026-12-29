@@ -1,6 +1,7 @@
-import type { Extraction } from '@paperflow/shared';
+import { type DocumentData, DocumentDataSchema, type Extraction } from '@paperflow/shared';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { readDemoData } from '../synthetic/demo-data.js';
 import { LlmClient, LlmError, type LlmRequest, type LlmResponse } from './llm-client.js';
 
 const SUPPLIERS = [
@@ -14,8 +15,9 @@ const PRODUCTS = ['Ramette de papier', 'Lampe de bureau', 'Câble réseau', 'Cla
 /**
  * Faux client du mode démo : gratuit, sans clé et sans réseau.
  *
- * Il ne lit pas le document. Il invente des données stables à partir de son contenu, et un mot dans
- * le nom du fichier choisit le cas à montrer (liste dans le README).
+ * Il ne lit pas le document. Il rend les données jointes aux documents de démonstration ou, pour tout
+ * autre fichier, invente des données stables à partir de son contenu. Un mot dans le nom du fichier
+ * choisit le cas à montrer (liste dans le README).
  */
 export class MockLlmClient extends LlmClient {
   readonly model = 'demo-simule';
@@ -36,8 +38,13 @@ export class MockLlmClient extends LlmClient {
       throw new LlmError("Panne simulée de l'API.", true);
     }
 
-    let output: unknown = has('recu') ? receiptFrom(digest) : invoiceFrom(digest);
-    if (has('incoherent')) output = edit(output, { total: 1 });
+    const embedded = DocumentDataSchema.safeParse(readDemoData(content));
+    let output: unknown = embedded.success
+      ? withConfidence(embedded.data)
+      : has('recu')
+        ? receiptFrom(digest)
+        : invoiceFrom(digest);
+    if (has('incoheren')) output = edit(output, { total: 1 });
     if (has('futur')) output = edit(output, { date: '2099-01-01' });
     if (has('illisible')) output = edit(output, { fournisseur: null }, { fournisseur: 'faible' });
     if (has('incertain')) output = edit(output, {}, { total: 'faible' });
@@ -58,6 +65,12 @@ export class MockLlmClient extends LlmClient {
 
 const byte = (digest: Buffer, index: number): number => digest[index] ?? 0;
 const round = (amount: number): number => Math.round(amount * 100) / 100;
+
+/** Une confiance haute pour chaque champ. */
+function withConfidence(data: DocumentData): unknown {
+  const confiance = Object.fromEntries(Object.keys(data.champs).map((champ) => [champ, 'haute']));
+  return { ...data, confiance };
+}
 
 function invoiceFrom(digest: Buffer): Extraction {
   const lignes = [0, 1].map((line) => ({

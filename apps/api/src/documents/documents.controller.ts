@@ -13,19 +13,18 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
-  type DocumentDetail,
+  type AuditEventView,
   type DocumentPage,
   type DocumentQuery,
   DocumentQuerySchema,
+  type FullDocument,
   type UploadResponse,
 } from '@paperflow/shared';
 import type { Response } from 'express';
-import { z } from 'zod';
 import { ApiError } from '../errors/api-error.js';
+import { idPipe } from '../errors/id.pipe.js';
 import { ZodValidationPipe } from '../errors/zod-validation.pipe.js';
 import { DocumentsService } from './documents.service.js';
-
-const idPipe = new ZodValidationPipe(z.uuid('identifiant invalide'));
 
 /** Routes de téléversement et de consultation des documents. */
 @Controller('documents')
@@ -79,8 +78,19 @@ export class DocumentsController {
    * @returns le document et l'historique de ses extractions
    */
   @Get(':id')
-  get(@Param('id', idPipe) id: string): Promise<DocumentDetail> {
+  get(@Param('id', idPipe) id: string): Promise<FullDocument> {
     return this.documents.get(id);
+  }
+
+  /**
+   * `GET /documents/:id/audit`.
+   *
+   * @param id identifiant du document
+   * @returns ses événements d'audit
+   */
+  @Get(':id/audit')
+  audit(@Param('id', idPipe) id: string): Promise<AuditEventView[]> {
+    return this.documents.audit(id);
   }
 
   /**

@@ -77,15 +77,17 @@ services:
       timeout: 5s
       retries: 10
 
-  # Applique les migrations puis s'arrête. Les données de démonstration arrivent au jalon J5.
+  # Applique les migrations, crée les documents de démonstration si la base est vide, puis s'arrête.
   migrate:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-      target: dev
+      target: build
     working_dir: /app/apps/api
-    command: ['npx', 'prisma', 'migrate', 'deploy']
+    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/src/seed.js']
     environment: *app-environment
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       db:
         condition: service_healthy
