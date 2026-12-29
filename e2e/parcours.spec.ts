@@ -44,9 +44,8 @@ test('un document incohérent est corrigé puis validé par une personne', async
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page.getByRole('alert')).toContainText('restent incohérentes');
 
-  const amount = async (label: string) =>
-    Number(await page.getByLabel(label, { exact: true }).inputValue());
-  const total = (await amount('Sous-total')) + (await amount('Taxes'));
+  const amount = async (label: RegExp) => Number(await page.getByLabel(label).inputValue());
+  const total = (await amount(/^Sous-total/)) + (await amount(/^Taxes/));
   await page.getByLabel('Total', { exact: true }).fill(total.toFixed(2).replace('.', ','));
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page).toHaveURL(/\/revue$/);
